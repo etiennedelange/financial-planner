@@ -1,5 +1,8 @@
 # Documentation Update Log
 
+## 2026-11-30
+* **Update**: [pnpm-only guard without npx](history/2026-11-30-pnpm-guard-without-npx.md) - npm is refused by `engines.npm` with `engine-strict` instead of a `preinstall` that downloaded `only-allow` on every install.
+
 ## 2026-11-14
 * **Update**: [PR #46 review fixes: storage fallback, CSP eval scope, per-key save health](history/2026-11-14-pr46-review-fixes.md) - A throwing localStorage no longer blanks the page, production over HTTP no longer gets `unsafe-eval`, and a successful save of one store no longer hides another store's failed save.
 * **Update**: [Accounts removed: local-first storage, no outbound requests](history/2026-11-14-remove-accounts-local-first.md) - No sign-in, database, analytics or AI calls: plan data lives only in the browser and "Explain my plan" is a copy-a-prompt feature under a `connect-src 'self'` CSP.
