@@ -17,7 +17,7 @@ const account = (o: Partial<Account>): Account => ({
 
 describe("computePortfolioTotals", () => {
   describe("Critical SA scenarios", () => {
-    it("weights return and fees by balance; averages escalation per account", () => {
+    it("weights return and fees by balance; escalation by contribution", () => {
       // R750k RA at 12% / 1.5% fees, R250k TFSA at 8% / 0.5% fees
       const totals = computePortfolioTotals([
         account({
@@ -40,7 +40,17 @@ describe("computePortfolioTotals", () => {
       expect(totals.totalContribution).toBe(4000)
       expect(totals.weightedReturn).toBeCloseTo(0.75 * 0.12 + 0.25 * 0.08, 12) // 11%
       expect(totals.weightedFees).toBeCloseTo(0.75 * 0.015 + 0.25 * 0.005, 12) // 1.25%
-      expect(totals.avgEscalation).toBeCloseTo(0.05, 12)
+      expect(totals.avgEscalation).toBeCloseTo(0.075, 12) // 0.75 × 10% + 0.25 × 0%
+    })
+
+    it("a preservation fund that takes no contributions does not dilute escalation", () => {
+      const ra = account({ monthlyContribution: 5000, contributionEscalation: 6 })
+      const preservation = account({
+        type: "preservation_fund",
+        currentBalance: 900_000,
+        contributionEscalation: 0,
+      })
+      expect(computePortfolioTotals([ra, preservation]).avgEscalation).toBeCloseTo(0.06, 12)
     })
   })
 
@@ -50,6 +60,14 @@ describe("computePortfolioTotals", () => {
       expect(totals.weightedReturn).toBe(0.1)
       expect(totals.weightedFees).toBe(0.01)
       expect(totals.totalContribution).toBe(2000)
+    })
+
+    it("no contributions at all: simple average escalation", () => {
+      const totals = computePortfolioTotals([
+        account({ contributionEscalation: 8 }),
+        account({ contributionEscalation: 4 }),
+      ])
+      expect(totals.avgEscalation).toBeCloseTo(0.06, 12)
     })
 
     it("no accounts: zero totals and the 6% default escalation", () => {

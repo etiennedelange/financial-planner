@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test"
+import { deflate } from "./money-time"
 import { buildSensitivityTornado } from "./sensitivity-tornado"
 import type {
   Account,
@@ -54,6 +55,7 @@ const baseDrawdownConfig: DrawdownConfig = {
 describe("buildSensitivityTornado", () => {
   it("returns bars for all three levers", () => {
     const bars = buildSensitivityTornado({
+      displayMode: "nominal",
       accounts: [baseAccount],
       personalInfo: basePersonalInfo,
       retirementGoals: baseRetirementGoals,
@@ -67,6 +69,7 @@ describe("buildSensitivityTornado", () => {
 
   it("higher contributions increase the nest egg, lower contributions decrease it", () => {
     const bars = buildSensitivityTornado({
+      displayMode: "nominal",
       accounts: [baseAccount],
       personalInfo: basePersonalInfo,
       retirementGoals: baseRetirementGoals,
@@ -82,6 +85,7 @@ describe("buildSensitivityTornado", () => {
 
   it("higher expected return increases the nest egg", () => {
     const bars = buildSensitivityTornado({
+      displayMode: "nominal",
       accounts: [baseAccount],
       personalInfo: basePersonalInfo,
       retirementGoals: baseRetirementGoals,
@@ -96,6 +100,7 @@ describe("buildSensitivityTornado", () => {
 
   it("retiring later increases the nest egg, retiring earlier decreases it", () => {
     const bars = buildSensitivityTornado({
+      displayMode: "nominal",
       accounts: [baseAccount],
       personalInfo: basePersonalInfo,
       retirementGoals: baseRetirementGoals,
@@ -110,6 +115,7 @@ describe("buildSensitivityTornado", () => {
 
   it("percent deltas have the same sign as rand deltas", () => {
     const bars = buildSensitivityTornado({
+      displayMode: "nominal",
       accounts: [baseAccount],
       personalInfo: basePersonalInfo,
       retirementGoals: baseRetirementGoals,
@@ -127,6 +133,7 @@ describe("buildSensitivityTornado", () => {
   describe("Edge cases", () => {
     it("returns empty array with no accounts", () => {
       const bars = buildSensitivityTornado({
+        displayMode: "nominal",
         accounts: [],
         personalInfo: basePersonalInfo,
         retirementGoals: baseRetirementGoals,
@@ -145,6 +152,7 @@ describe("buildSensitivityTornado", () => {
       }
 
       const bars = buildSensitivityTornado({
+        displayMode: "nominal",
         accounts: [zeroAccount],
         personalInfo: basePersonalInfo,
         retirementGoals: baseRetirementGoals,
@@ -157,6 +165,7 @@ describe("buildSensitivityTornado", () => {
 
     it("handles negative retirement age offsets without producing NaN", () => {
       const bars = buildSensitivityTornado({
+        displayMode: "nominal",
         accounts: [baseAccount],
         personalInfo: basePersonalInfo,
         retirementGoals: baseRetirementGoals,
@@ -170,6 +179,37 @@ describe("buildSensitivityTornado", () => {
         expect(Number.isFinite(bar.lowPct)).toBe(true)
         expect(Number.isFinite(bar.highPct)).toBe(true)
       }
+    })
+  })
+
+  describe("Today's value", () => {
+    const params = {
+      accounts: [baseAccount],
+      personalInfo: basePersonalInfo,
+      retirementGoals: baseRetirementGoals,
+      drawdownConfig: baseDrawdownConfig,
+      assumptions,
+    }
+    const nominal = buildSensitivityTornado({ ...params, displayMode: "nominal" })
+    const real = buildSensitivityTornado({ ...params, displayMode: "real" })
+    const bar = (bars: typeof real, key: string) => bars.find((b) => b.key === key)!
+
+    it("deflates levers that keep the retirement date by the plan's years to retirement", () => {
+      for (const key of ["contribution", "return"]) {
+        expect(bar(real, key).highDelta).toBeCloseTo(
+          deflate(bar(nominal, key).highDelta, 30, 0.055),
+          4,
+        )
+        expect(bar(real, key).highPct).toBeCloseTo(bar(nominal, key).highPct, 8)
+      }
+    })
+
+    it("deflates each retirement-age nest egg from its own date", () => {
+      // Nominal gain from working longer overstates the gain in buying power
+      expect(bar(real, "retirementAge").highPct).toBeGreaterThan(0)
+      expect(bar(real, "retirementAge").highPct).toBeLessThan(bar(nominal, "retirementAge").highPct)
+      const ratio = 1 + bar(nominal, "retirementAge").highPct / 100
+      expect(1 + bar(real, "retirementAge").highPct / 100).toBeCloseTo(deflate(ratio, 2, 0.055), 8)
     })
   })
 })

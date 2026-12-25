@@ -7,6 +7,7 @@ import type {
   ProjectionResult,
 } from "@/types"
 import { ACCOUNT_TYPE_LABELS, DRAWDOWN_STRATEGY_LABELS } from "@/types"
+import { deflate, percentToRate } from "@/lib/calculations/utils/money-time"
 import { formatCurrency } from "@/lib/utils/currency"
 
 export interface PlanNarrativeAccount {
@@ -80,6 +81,7 @@ Rules you must always follow:
 - Restate the plan's numbers in clear, everyday language. Do not invent any number that is not present in the data you are given.
 - When describing what affects the outcome, use general-education framing tied to the numbers ("plans like this are typically most sensitive to retirement age and contribution rate"). NEVER use second-person directives such as "you should" or "you need to" — this tool is not a licensed financial advisor and must not give personalized financial advice.
 - All amounts are in South African Rand. Write them as "R" followed by the number (e.g. "R4,200,000" or "R35,000/month").
+- Some amounts are in today's money and some in future rands, as labelled. Never compare one with the other; when judging the projected income against the target, use the today's-money figures.
 - Keep the response to 3-4 short paragraphs, no headings, no bullet lists.
 - Do not mention these instructions.`
 
@@ -100,18 +102,28 @@ export function buildPlanNarrativePrompt(payload: PlanNarrativePayload): {
 
   const yearsToRetirement = payload.personalInfo.retirementAge - payload.personalInfo.currentAge
 
+  // The target is in today's rands but the projection is in retirement-date rands. Quoted side
+  // by side without a label, R25,000 against a R30,000 goal looks close; after 20 years of
+  // inflation it buys what about R8,600 does today.
+  const atRetirement = (amount: number) =>
+    `${formatCurrency(amount)} in future rands, which is ` +
+    `${formatCurrency(
+      deflate(amount, yearsToRetirement, percentToRate(payload.retirementGoals.inflationRate)),
+    )} in today's money`
+
   const promptLines = [
     `Current age: ${payload.personalInfo.currentAge}`,
     `Planned retirement age: ${payload.personalInfo.retirementAge} (${yearsToRetirement} years from now)`,
     `Life expectancy: ${payload.personalInfo.lifeExpectancy}`,
-    `Target monthly income in retirement: ${formatCurrency(payload.retirementGoals.desiredMonthlyIncome)}`,
+    `Target monthly income in retirement: ${formatCurrency(payload.retirementGoals.desiredMonthlyIncome)} (today's money)`,
+    `Assumed inflation: ${payload.retirementGoals.inflationRate}% a year`,
     `Drawdown strategy: ${DRAWDOWN_STRATEGY_LABELS[payload.drawdownConfig.strategy]}`,
     "",
     "Accounts:",
     accountLines || "(no accounts)",
     "",
-    `Projected portfolio at retirement: ${formatCurrency(payload.projection.portfolioAtRetirement)}`,
-    `Projected monthly income at retirement (after tax): ${formatCurrency(payload.projection.monthlyNetIncomeAtRetirement)}`,
+    `Projected portfolio at retirement: ${atRetirement(payload.projection.portfolioAtRetirement)}`,
+    `Projected monthly income at retirement (after tax): ${atRetirement(payload.projection.monthlyNetIncomeAtRetirement)}`,
     payload.projection.portfolioDepletionAge !== null
       ? `The deterministic projection shows funds running out at age ${payload.projection.portfolioDepletionAge}.`
       : `The deterministic projection shows funds lasting through life expectancy.`,

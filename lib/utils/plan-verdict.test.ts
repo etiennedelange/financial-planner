@@ -40,9 +40,10 @@ describe("buildPlanVerdict", () => {
     expect(verdict.headline).toContain("78")
   })
 
-  it("keeps the success tone when income lasts to life expectancy", () => {
-    const verdict = buildPlanVerdict({ successRate: 95, depletionAge: 90 })
-    expect(verdict.tone).toBe("success")
+  it("flags depletion at 90 or later: the plan runs to the user's own life expectancy", () => {
+    const verdict = buildPlanVerdict({ successRate: 95, depletionAge: 93 })
+    expect(verdict.tone).toBe("danger")
+    expect(verdict.headline).toContain("93")
   })
 
   it("agrees with the metric label in every band (one shared table)", () => {

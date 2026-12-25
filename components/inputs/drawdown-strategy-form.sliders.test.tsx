@@ -22,7 +22,7 @@ describe("DrawdownStrategyForm sliders and strategy-dependent sections", () => {
   const mount = async (
     strategy: DrawdownStrategy,
     extra: Partial<ReturnType<typeof config>> = {},
-    portfolioAtRetirement?: number,
+    commutableBalance?: number,
   ) => {
     useCalculatorStore.setState({
       drawdownConfig: {
@@ -39,7 +39,7 @@ describe("DrawdownStrategyForm sliders and strategy-dependent sections", () => {
     document.body.appendChild(container)
     root = createRoot(container)
     await act(async () =>
-      root.render(<DrawdownStrategyForm portfolioAtRetirement={portfolioAtRetirement} />),
+      root.render(<DrawdownStrategyForm commutableBalance={commutableBalance} />),
     )
   }
 

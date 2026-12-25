@@ -16,7 +16,11 @@ export interface PortfolioTotals {
   weightedReturn: number
   /** Balance-weighted annual fees, decimal; 1% when there is no balance to weight by */
   weightedFees: number
-  /** Simple average of contribution escalation, decimal; 6% when there are no accounts */
+  /**
+   * Contribution-weighted escalation, decimal. An account that receives nothing (e.g. a
+   * preservation fund at 0%) has no contribution to escalate, so it must not dilute the
+   * rate. Simple average when nothing is contributed; 6% when there are no accounts.
+   */
   avgEscalation: number
 }
 
@@ -35,9 +39,18 @@ export function computePortfolioTotals(accounts: Account[]): PortfolioTotals {
     totalContribution,
     weightedReturn: weighted((acc) => acc.expectedReturn, 0.1),
     weightedFees: weighted((acc) => acc.annualFees, 0.01),
-    avgEscalation:
-      accounts.length > 0
-        ? accounts.reduce((sum, acc) => sum + acc.contributionEscalation / 100, 0) / accounts.length
-        : 0.06,
+    avgEscalation: averageEscalation(accounts, totalContribution),
   }
+}
+
+function averageEscalation(accounts: Account[], totalContribution: number): number {
+  if (accounts.length === 0) return 0.06
+  if (totalContribution > 0) {
+    return accounts.reduce(
+      (sum, acc) =>
+        sum + (acc.contributionEscalation / 100) * (acc.monthlyContribution / totalContribution),
+      0,
+    )
+  }
+  return accounts.reduce((sum, acc) => sum + acc.contributionEscalation / 100, 0) / accounts.length
 }

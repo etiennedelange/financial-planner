@@ -1,5 +1,8 @@
 # Documentation Update Log
 
+## 2026-12-25
+* **Update**: [Accuracy and performance bug hunt](history/2026-12-25-accuracy-performance-bug-hunt.md) - Thirteen display and calculation defects fixed (false income gap after year 15, inflated lifetime totals in Today's Value, noisy scenario ranking, unchecked imports that could hang the app) and Monte Carlo made about 2.6× faster with identical results.
+
 ## 2026-11-30
 * **Update**: [pnpm-only guard without npx](history/2026-11-30-pnpm-guard-without-npx.md) - npm is refused by `engines.npm` with `engine-strict` instead of a `preinstall` that downloaded `only-allow` on every install.
 

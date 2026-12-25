@@ -98,7 +98,7 @@ describe('functionName', () => {
 - **Monte Carlo lives only on Risk** (`components/pages/risk-page.tsx`): volatility inputs, success
   rate, fan chart, investment scenarios. The worker runs only on `/calculator/risk`
   (`lib/context/calculator-context.tsx`); every other page shows deterministic results
-- `lib/store/calculator-store.ts` — the single plan (persist v4, fixed key, no sync)
+- `lib/store/calculator-store.ts` — the single plan (persist v5, fixed key, no sync)
 - `lib/store/expenses-store.ts` — real current spending; persisted separately from the plan
 - `lib/ai/copy-prompt.ts` — builds the prompt the user copies into their own chat; the app never sends it anywhere
 

@@ -23,8 +23,13 @@ interface MedicalCostProjection {
   totalMedicalCostInRetirement: number
   averageMonthlyMedicalCost: number
   medicalCostAtRetirement: number
-  medicalCostAt75: number
-  medicalCostAt85: number
+  /**
+   * Null when the plan has no retirement year at that age (retiring later, or a shorter life
+   * expectancy). These used to hold a cost from some OTHER age, which was then labelled "at
+   * age 75" and deflated as if it were.
+   */
+  medicalCostAt75: number | null
+  medicalCostAt85: number | null
   percentageOfExpenses: {
     atRetirement: number
     at75: number
@@ -61,8 +66,6 @@ export function projectMedicalCosts(params: MedicalCostParams): MedicalCostProje
 
   const yearlyBreakdown: YearlyMedicalCost[] = []
   let cumulativeCost = 0
-  let medicalCostAt75 = 0
-  let medicalCostAt85 = 0
 
   for (let year = 0; year < yearsInRetirement; year++) {
     const age = retirementAge + year
@@ -84,23 +87,10 @@ export function projectMedicalCosts(params: MedicalCostParams): MedicalCostProje
       annualMedicalCost,
       cumulativeMedicalCost: cumulativeCost,
     })
-
-    // Capture costs at specific ages
-    if (age === 75) medicalCostAt75 = monthlyMedicalCost
-    if (age === 85) medicalCostAt85 = monthlyMedicalCost
   }
 
-  // Handle cases where retirement age is after 75 or 85
-  if (retirementAge > 75) medicalCostAt75 = medicalCostAtRetirementMonthly
-  if (retirementAge > 85) medicalCostAt85 = medicalCostAtRetirementMonthly
-
-  // If life expectancy doesn't reach these ages, use the last available
-  if (medicalCostAt75 === 0 && yearlyBreakdown.length > 0) {
-    medicalCostAt75 = yearlyBreakdown[yearlyBreakdown.length - 1].monthlyMedicalCost
-  }
-  if (medicalCostAt85 === 0 && yearlyBreakdown.length > 0) {
-    medicalCostAt85 = yearlyBreakdown[yearlyBreakdown.length - 1].monthlyMedicalCost
-  }
+  const costAtAge = (age: number) =>
+    yearlyBreakdown.find((y) => y.age === age)?.monthlyMedicalCost ?? null
 
   const averageMonthlyMedicalCost =
     yearlyBreakdown.length > 0
@@ -112,8 +102,8 @@ export function projectMedicalCosts(params: MedicalCostParams): MedicalCostProje
     totalMedicalCostInRetirement: cumulativeCost,
     averageMonthlyMedicalCost,
     medicalCostAtRetirement: medicalCostAtRetirementMonthly,
-    medicalCostAt75,
-    medicalCostAt85,
+    medicalCostAt75: costAtAge(75),
+    medicalCostAt85: costAtAge(85),
     percentageOfExpenses: {
       atRetirement: 0, // Will be calculated by caller with actual expenses
       at75: 0,

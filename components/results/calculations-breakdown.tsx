@@ -36,7 +36,10 @@ import {
   calculateMonthlyReturn,
   formatMonthlyReturnFormula,
 } from "@/lib/calculations/utils/projection"
+import { sumLifetime } from "@/lib/calculations/utils/lifetime-total"
 import { escalate } from "@/lib/calculations/utils/money-time"
+import { computePortfolioTotals } from "@/lib/calculations/utils/portfolio-totals"
+import { TFSA_LIMITS_CONFIG } from "@/lib/constants/tax-year.config"
 import { calculateRAOptimization } from "@/lib/calculations/utils/ra-optimization"
 import { formatCurrency } from "@/lib/utils/currency"
 import { yearsFromNowAtRowEnd, yearsFromNowAtRowStart } from "@/lib/utils/chart-series"
@@ -101,6 +104,8 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
   const fmt = (value: number, yearsFromNow: number = 0) =>
     formatCurrency(value, displayMode, yearsFromNow, inflationRate)
 
+  const lifetimeBasis = { displayMode, currentAge: personalInfo.currentAge, inflationRate }
+
   const calculations = (() => {
     if (!projection || accounts.length === 0) return null
 
@@ -124,8 +129,7 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
           )
         : 0.01
 
-    const avgEscalation =
-      accounts.reduce((sum, acc) => sum + acc.contributionEscalation / 100, 0) / accounts.length
+    const { avgEscalation } = computePortfolioTotals(accounts)
 
     const netReturn = weightedReturn - weightedFees
     const yearsInRetirement = personalInfo.lifeExpectancy - personalInfo.retirementAge
@@ -344,7 +348,7 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                 <div className="rounded-lg border p-4 space-y-2">
                   <h4 className="font-medium">Accumulation Phase (Monthly Compounding)</h4>
                   <p className="text-sm text-muted-foreground">
-                    For each month: Balance = (Balance + Contribution) × (1 + Monthly Return)
+                    For each month: Balance = Balance × (1 + Monthly Return) + Contribution
                   </p>
                   <p className="text-sm text-muted-foreground">
                     Contributions grow by {formatPercent(calculations.avgEscalation * 100)} annually
@@ -353,16 +357,16 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                 </div>
 
                 <div className="rounded-lg border p-4 space-y-2">
-                  <h4 className="font-medium">Drawdown Phase (Return Before Withdraw)</h4>
+                  <h4 className="font-medium">Drawdown Phase (each year)</h4>
                   <p className="text-sm text-muted-foreground">
-                    1. Apply investment return on full balance
+                    1. Set the year&apos;s income from your drawdown strategy
                   </p>
                   <p className="text-sm text-muted-foreground">
                     2. Apply spending phase multiplier (Go-Go/Slow-Go/No-Go)
                   </p>
-                  <p className="text-sm text-muted-foreground">3. Withdraw adjusted amount</p>
                   <p className="text-sm text-muted-foreground">
-                    4. Inflate withdrawal for next year
+                    3. Pay it in 12 equal month-end instalments while the rest keeps earning the
+                    monthly return
                   </p>
                 </div>
 
@@ -505,7 +509,13 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                       {fmt(projection.monthlyIncomeAtRetirement, yearsToRetirement)}/month
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      (Inflated from {fmt(retirementGoals.desiredMonthlyIncome)})
+                      {drawdownConfig.strategy === "fixed_percentage"
+                        ? `(${formatPercent(drawdownConfig.initialWithdrawalRate)} a year of the portfolio after any lump sum)`
+                        : `(Your goal of ${formatCurrency(retirementGoals.desiredMonthlyIncome)} today, raised with inflation${
+                            drawdownConfig.strategy === "fixed_amount_inflation_adjusted"
+                              ? ""
+                              : " and kept within your floor and ceiling"
+                          })`}
                     </p>
                   </div>
                   <div
@@ -620,9 +630,9 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                   </Table>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Living annuity 2.5% minimum → TFSA (tax-free) → Discretionary (CGT only) →
-                  Pension/RA (full income tax, up to the 17.5% living annuity maximum). Income is
-                  paid monthly.
+                  Living annuity 2.5% minimum → more Pension/RA up to the tax-free threshold →
+                  Discretionary (CGT only) → Pension/RA (full income tax, up to the 17.5% living
+                  annuity maximum) → TFSA (tax-free) last. Income is paid monthly.
                 </p>
 
                 {/* Account Depletion Timeline */}
@@ -811,8 +821,8 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                   </div>
                 ) : (
                   <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-                    No lump sum configured. Adjust &quot;Lump Sum at Retirement&quot; in Market
-                    Assumptions to model a cash payment at retirement.
+                    No lump sum configured. Adjust &quot;Lump Sum at Retirement&quot; under Drawdown
+                    Strategy on the Plan page to model a cash payment at retirement.
                   </div>
                 )}
 
@@ -829,7 +839,13 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                       <TableRow>
                         <TableCell className="font-medium">Total Income Tax (All Years)</TableCell>
                         <TableCell className="text-right font-mono text-destructive">
-                          {fmt(projection.totalLifetimeIncomeTax, yearsToRetirement)}
+                          {formatCurrency(
+                            sumLifetime(
+                              projection.yearlyProjections,
+                              (p) => p.incomeTax,
+                              lifetimeBasis,
+                            ),
+                          )}
                         </TableCell>
                       </TableRow>
                       <TableRow>
@@ -847,7 +863,13 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                       <TableRow>
                         <TableCell className="font-medium">Medical Aid (Total)</TableCell>
                         <TableCell className="text-right font-mono">
-                          {fmt(projection.totalMedicalAidContributions, yearsToRetirement)}
+                          {formatCurrency(
+                            sumLifetime(
+                              projection.yearlyProjections,
+                              (p) => p.medicalAidContribution,
+                              lifetimeBasis,
+                            ),
+                          )}
                         </TableCell>
                       </TableRow>
                     </TableBody>
@@ -1207,7 +1229,9 @@ export function CalculationsBreakdown({ projection }: CalculationsBreakdownProps
                           </p>
                           <p className="text-sm text-muted-foreground mt-1">
                             You are contributing the maximum deductible amount. Consider a TFSA for
-                            additional tax-free savings (R36k/year, R500k lifetime).
+                            additional tax-free savings (
+                            {formatCurrency(TFSA_LIMITS_CONFIG.annualLimit)}
+                            /year, {formatCurrency(TFSA_LIMITS_CONFIG.lifetimeLimit)} lifetime).
                           </p>
                         </div>
                       )}
