@@ -53,11 +53,37 @@ const worker = {
     const addNonce = {
       element: (element: RewriterElement) => void element.setAttribute("nonce", nonce),
     }
-    return new HTMLRewriter()
+    const html = new HTMLRewriter()
       .on("script", addNonce)
       .on('link[rel="preload"][as="script"]', addNonce)
       .transform(page)
+    return compress(html, request)
   },
+}
+
+/**
+ * no-transform also stops Cloudflare compressing the page, so ask the Workers runtime to: it
+ * encodes the body to match Content-Encoding.
+ */
+function compress(page: Response, request: Request): Response {
+  const compressed = new Response(page.body, page)
+  compressed.headers.append("Vary", "Accept-Encoding")
+  const encoding = pickEncoding(request)
+  if (encoding) compressed.headers.set("Content-Encoding", encoding)
+  return compressed
+}
+
+function pickEncoding(request: Request): "br" | "gzip" | undefined {
+  // Cloudflare rewrites Accept-Encoding; the browser's own value is in `cf`.
+  const { cf } = request as Request & { cf?: { clientAcceptEncoding?: string } }
+  const header = cf?.clientAcceptEncoding ?? request.headers.get("Accept-Encoding") ?? ""
+  const accepted = header
+    .toLowerCase()
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => !/;\s*q=0(\.0*)?$/.test(entry))
+    .map((entry) => entry.split(";")[0]!.trim())
+  return (["br", "gzip"] as const).find((encoding) => accepted.includes(encoding))
 }
 
 function secure(response: Response, { nonce, https }: { nonce: string; https: boolean }): Response {

@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { z } from "@/lib/utils/zod"
 import { useShallow } from "zustand/react/shallow"
 import { NumberField } from "@/components/ui/number-field"
 import { Button } from "@/components/ui/button"
