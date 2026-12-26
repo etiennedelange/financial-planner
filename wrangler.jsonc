@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "financial-planner",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    // Written by `next build` (output: "export").
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "drop-trailing-slash",
+    // Pages go through the Worker for their CSP nonce. Everything else is served directly,
+    // which is free and doesn't count towards the Workers request limit.
+    "run_worker_first": [
+      "/*",
+      "!/_next/*",
+      "!/*.txt",
+      "!/*.png",
+      "!/*.js",
+      "!/*.xml",
+      "!/*.webmanifest",
+    ],
+  },
+  // The address matters beyond looks: plans are saved in the browser per address, so changing
+  // it later hides every visitor's saved plan until they import a backup.
+  "routes": [{ "pattern": "planner.etiennecodes.dev", "custom_domain": true }],
+  "workers_dev": false,
+}

@@ -13,33 +13,21 @@ export const SECURITY_HEADERS: Record<string, string> = {
  */
 const CONNECT_SRC = ["'self'"] as const
 
+export interface CspOptions {
+  /** Forces http:// → https:// upgrades. Off when the request itself is plain http (local). */
+  upgradeInsecureRequests: boolean
+}
+
 /**
- * Per-request CSP. The nonce must be generated per request and threaded into
- * Next's script tags — a static nonce is no better than 'unsafe-inline'.
+ * Per-request CSP. The nonce must be generated per request and threaded into every script
+ * tag (worker/index.ts does both) — a static nonce is no better than 'unsafe-inline'.
  *
  * style-src keeps 'unsafe-inline': Next.js and Tailwind both emit inline styles,
  * and there is no nonce hook for them. Inline styles are a materially smaller
  * risk than inline scripts.
  */
-export interface CspOptions {
-  /** React Fast Refresh compiles with eval in development only. */
-  allowEval: boolean
-  /**
-   * Forces http:// → https:// upgrades. Off in development (the dev server is plain
-   * http) and whenever the request itself isn't HTTPS (`next start` over http).
-   */
-  upgradeInsecureRequests: boolean
-}
-
 export function buildCsp(nonce: string, options: CspOptions): string {
-  const scriptSrc = [
-    "'self'",
-    `'nonce-${nonce}'`,
-    "'strict-dynamic'",
-    options.allowEval ? "'unsafe-eval'" : "",
-  ]
-    .filter(Boolean)
-    .join(" ")
+  const scriptSrc = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"].join(" ")
 
   return [
     `default-src 'self'`,
@@ -58,9 +46,6 @@ export function buildCsp(nonce: string, options: CspOptions): string {
     `form-action 'self'`,
     `base-uri 'self'`,
     `object-src 'none'`,
-    // Forcing an http:// → https:// upgrade breaks local dev, which serves
-    // plain HTTP — background Next.js route prefetches fail outright
-    // (ERR_SSL_PROTOCOL_ERROR) instead of just staying on http.
     options.upgradeInsecureRequests ? `upgrade-insecure-requests` : "",
   ]
     .filter(Boolean)

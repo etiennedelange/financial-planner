@@ -15,7 +15,8 @@ SA retirement planning calculator — Monte Carlo simulations, multi-account por
 
 ```bash
 npm run dev              # port 3000
-npm run build            # production build
+npm run build            # production build: static files in out/
+npm run start            # serve out/ through the real Worker on port 3000 (wrangler dev; build first)
 npm run typecheck        # tsc --noEmit — REQUIRED: next build does NOT typecheck test files
 npm run check            # vp check: Oxfmt + Oxlint (type-aware, incl. money-time guard) + types
 npm run lint             # vp lint: Oxlint only — does NOT check formatting; use `check` before pushing
@@ -90,6 +91,12 @@ describe('functionName', () => {
   describe('Edge cases', () => { /* zero years, zero balance, zero contributions */ })
 })
 ```
+
+## Hosting
+
+Cloudflare Worker `financial-planner` (`wrangler.jsonc`). `next dev` sends no CSP: use
+`npm run build && npm run start` to check anything the CSP could block. Plans are saved per web
+address, so changing the domain hides every visitor's saved plan.
 
 ## App Structure (post-redesign)
 
@@ -193,10 +200,15 @@ Design rules:
 - ❌ Don't show Monte Carlo results (success rate, percentiles) outside the Risk page — Overview
   links to it instead. Decided 2026-10-31; see `docs/history/2026-10-31-risk-page.md`
 - ❌ Don't run expensive work (Monte Carlo, many projections) during render — not even in a
-  `useMemo`. `cacheComponents` keeps visited routes mounted in a hidden `<Activity>`, and hidden
-  routes still re-render on store changes, so it runs on every keystroke on *other* pages
-  (issue #34 page freeze). Run it in a worker from an effect: effects are torn down while hidden.
+  `useMemo`: it blocks typing (issue #34 page freeze). Run it in a worker from an effect.
   See `docs/history/2026-11-12-page-freeze-scenario-worker.md`
+- ❌ Don't add anything that needs a server (`headers()`, `cookies()`, `proxy.ts`, route
+  handlers, `cacheComponents`): the build is a static export (`output: "export"`) on
+  Cloudflare. Security headers belong in `worker/index.ts` (pages) and `public/_headers`
+  (files). See `docs/history/2026-12-26-cloudflare-hosting.md`
+- ❌ Don't set `prefetch` on `<Link>`: in a static export Next 16.4 fetches the page instead of
+  its `.txt` data and every navigation hangs. The default already prefetches whole pages;
+  `components/layout/link-prefetch.test.ts` enforces this
 - ❌ Don't add a second Web Worker entry file — route new work through `simulation.worker.ts`
   with a tagged request. Two entries were crossed in the production Turbopack build and the
   Risk page sat on "Waiting for simulation"; `simulation.worker.test.ts` enforces this. See

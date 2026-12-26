@@ -1,0 +1,2 @@
+# Copied from public/ by the build, but not part of the site.
+*.test.ts

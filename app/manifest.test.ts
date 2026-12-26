@@ -12,20 +12,20 @@ describe("manifest", () => {
 
   it("declares 192 and 512 PNG icons", () => {
     const icons = manifest().icons ?? []
-    expect(icons).toContainEqual({ src: "/icon/192", sizes: "192x192", type: "image/png" })
-    expect(icons).toContainEqual({ src: "/icon/512", sizes: "512x512", type: "image/png" })
+    expect(icons).toContainEqual({ src: "/icon/192.png", sizes: "192x192", type: "image/png" })
+    expect(icons).toContainEqual({ src: "/icon/512.png", sizes: "512x512", type: "image/png" })
   })
 
   it("declares maskable variants so OS icon masks (e.g. Windows taskbar pinning) don't clip the artwork", () => {
     const icons = manifest().icons ?? []
     expect(icons).toContainEqual({
-      src: "/icon/192",
+      src: "/icon/192.png",
       sizes: "192x192",
       type: "image/png",
       purpose: "maskable",
     })
     expect(icons).toContainEqual({
-      src: "/icon/512",
+      src: "/icon/512.png",
       sizes: "512x512",
       type: "image/png",
       purpose: "maskable",

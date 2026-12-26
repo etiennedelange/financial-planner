@@ -1,0 +1,14 @@
+# Headers for files Cloudflare serves without the Worker (scripts, fonts, images).
+# Pages get theirs from worker/index.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# File names change with their content.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# A stale service worker traps visitors on old files.
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
