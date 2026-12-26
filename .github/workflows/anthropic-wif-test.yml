@@ -1,3 +1,4 @@
+# .github/workflows/anthropic-wif-test.yml
 # Each successful run sends Claude one billed message.
 # Delete this file after testing.
 name: anthropic-wif-test
@@ -12,12 +13,15 @@ jobs:
   call-claude:
     runs-on: ubuntu-latest
     steps:
+      - name: Fetch GitHub OIDC token
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('https://api.anthropic.com');
+            core.setSecret(token);
+            core.exportVariable('JWT', token);
       - name: Exchange for an Anthropic access token and call Claude
         run: |
-          # Fetched with curl rather than an action, so nothing else runs with id-token access.
-          JWT=$(curl -sS -H "authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value')
-          echo "::add-mask::$JWT"
           ACCESS_TOKEN=$(curl -sS https://api.anthropic.com/v1/oauth/token \
             -H "content-type: application/json" \
             --data @- <<JSON | jq -er '.access_token // error(tojson)'
