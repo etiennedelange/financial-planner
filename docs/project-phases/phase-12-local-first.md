@@ -31,5 +31,5 @@ Full write-up: [2026-11-14-remove-accounts-local-first](../history/2026-11-14-re
 
 - [x] Live at `planner.etiennecodes.dev`, deployed from `main`
 - [ ] Confirm on the live site that Cloudflare's analytics script is gone once `no-transform` is deployed
-- [ ] Tell visitors of the old Vercel address to export a backup, then retire it
+- [x] Old Vercel project deleted (2026-12-26)
 - [ ] Decide whether to offer an optional local model (e.g. Ollama on localhost) later

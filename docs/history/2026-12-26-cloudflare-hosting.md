@@ -18,8 +18,8 @@ tags: [hosting, security, architecture]
   towards the request limit. Their headers are in `public/_headers`.
 - `proxy.ts` and `lib/security/apply-headers.ts` are gone.
 - Generated images end in `.png`, because the host picks the content type from the extension.
-- `vercel.json` stops new Vercel deployments, so the old address keeps its last version, with its
-  security headers, while people move.
+- The old Vercel project was deleted on 2026-12-26, along with `vercel.json`, which had only
+  paused its deployments. Plans saved at the old address can't be opened any more.
 
 ## Why a static export
 
