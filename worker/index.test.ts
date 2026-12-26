@@ -1,16 +1,23 @@
 // @vitest-environment node
 // A browser environment drops Accept-Encoding, which the worker reads.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
+import { TRUSTED_TYPES_SCRIPT } from "../lib/security/trusted-types"
 import worker from "./index"
 
-type Handler = { element(element: { setAttribute(name: string, value: string): void }): void }
+interface FakeElement {
+  setAttribute(name: string, value: string): void
+  prepend(content: string): void
+}
+type Handler = { element(element: FakeElement): void }
 
 /** Stands in for the Workers runtime's HTMLRewriter: records what each selector would set. */
 const rewrites: { selector: string; name: string; value: string }[] = []
+const prepends: { selector: string; content: string }[] = []
 class FakeRewriter {
   on(selector: string, handler: Handler) {
     handler.element({
       setAttribute: (name, value) => void rewrites.push({ selector, name, value }),
+      prepend: (content) => void prepends.push({ selector, content }),
     })
     return this
   }
@@ -37,6 +44,7 @@ const nonceOf = (response: Response) => /'nonce-([0-9a-f]{32})'/.exec(csp(respon
 describe("worker", () => {
   beforeEach(() => {
     rewrites.length = 0
+    prepends.length = 0
     vi.stubGlobal("HTMLRewriter", FakeRewriter)
   })
   afterEach(() => vi.unstubAllGlobals())
@@ -47,6 +55,13 @@ describe("worker", () => {
     expect(rewrites).toEqual([
       { selector: "script", name: "nonce", value: nonce },
       { selector: 'link[rel="preload"][as="script"]', name: "nonce", value: nonce },
+    ])
+  })
+
+  it("puts the Trusted Types policy first in <head>, with the nonce", async () => {
+    const nonce = nonceOf(await setup().get("https://planner.example/calculator/plan"))
+    expect(prepends).toEqual([
+      { selector: "head", content: `<script nonce="${nonce}">${TRUSTED_TYPES_SCRIPT}</script>` },
     ])
   })
 

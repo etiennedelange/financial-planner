@@ -3,7 +3,11 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
-  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  // Live, Cloudflare's own HSTS setting for the whole domain replaces this one.
+  // No `preload`: it lets anyone submit the domain to the browsers' hard-to-undo preload list.
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+  // Pages on other sites that open ours, or that we open, can't reach its window.
+  "Cross-Origin-Opener-Policy": "same-origin",
 }
 
 /**
@@ -46,6 +50,9 @@ export function buildCsp(nonce: string, options: CspOptions): string {
     `form-action 'self'`,
     `base-uri 'self'`,
     `object-src 'none'`,
+    // Strings can't become code unless the "default" policy in trusted-types.ts allows it.
+    `require-trusted-types-for 'script'`,
+    `trusted-types default`,
     options.upgradeInsecureRequests ? `upgrade-insecure-requests` : "",
   ]
     .filter(Boolean)
