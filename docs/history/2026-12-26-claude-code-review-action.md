@@ -10,8 +10,8 @@ tags: [security, tooling]
 
 ## What changed
 
-`.github/workflows/claude-code-review.yml` (new) runs `anthropics/claude-code-action` with the
-`code-review` plugin when a pull request is opened, updated, reopened or marked ready. Drafts,
+`.github/workflows/claude-code-review.yml` (new) runs `anthropics/claude-code-action` as one
+Claude Opus 5.6 agent, with no plugins or sub-agents, when a pull request is opened, updated, reopened or marked ready. Drafts,
 forks and Dependabot pull requests are skipped.
 
 ## Why
@@ -24,8 +24,12 @@ The federation rule has to accept the `pull_request` event, or the sign-in fails
 
 This is CI only. The app itself still makes no AI calls or outbound requests.
 
+It first used the `code-review` plugin, which runs several agents. That cost about $1.07 to review a
+13-line file, so a single agent replaced it.
+
 ## Verification
 
 - zizmor 1.30.1 and actionlint: no findings.
 - `docs:check`: passes.
-- Not yet run on GitHub: the action skips itself until the workflow is on `main`.
+- WIF sign-in and inline comments worked on a test pull request (#65), with the plugin version.
+- The single-agent version hasn't run yet: the action skips itself until the workflow is on `main`.

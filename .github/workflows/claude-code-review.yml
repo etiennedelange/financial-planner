@@ -41,7 +41,17 @@ jobs:
           anthropic_organization_id: dc9ec5f9-3de2-4ca8-9c51-5441789c8f34
           anthropic_service_account_id: svac_0133bh3nHaPywnukicJqjwsG
           anthropic_workspace_id: wrkspc_01Mwd5ngaUCdJ37JwtWWZtk9
-          plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
-          plugins: "code-review@claude-code-plugins"
-          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
-          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Read the change with `gh pr diff`, and open the surrounding code where you need it.
+            Follow CLAUDE.md if there is one.
+
+            Report only problems you are confident about: bugs, security issues and clear breaches
+            of CLAUDE.md. Skip style and anything a linter would catch. Post each one as an inline
+            comment that says what goes wrong and how to fix it. If you find nothing, post one
+            short comment on the pull request saying so. Don't change any files.
+          # One agent only: no plugins, and no sub-agents.
+          claude_args: |
+            --model claude-opus-5-6
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
+            --disallowedTools "Task,Agent"
