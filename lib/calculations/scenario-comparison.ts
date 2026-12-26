@@ -6,8 +6,10 @@ import type {
   CompoundingMethod,
   MarketAssumptions,
 } from "@/types"
+import { MAX_DURATION_YEARS } from "@/lib/constants/defaults"
 import { runMonteCarloSimulation } from "@/lib/monte-carlo/simulation-engine"
-import { projectFinalSavings } from "./utils/projection"
+import { runDrawdownYear, type DrawdownPot } from "./utils/drawdown-year"
+import { calculateMonthlyReturn, projectFinalSavings } from "./utils/projection"
 import { escalate } from "./utils/money-time"
 import { getSpendingPhaseMultiplier } from "./utils/spending-phase"
 
@@ -71,31 +73,37 @@ export interface ScenarioComparisonResult {
 }
 
 /**
- * Project how long retirement savings will last
+ * One seed for all three scenarios, so they face the SAME simulated markets and differ only
+ * by return and volatility. With independent random draws, about ±1.5 points of sampling
+ * noise could reorder the scenarios, and flip the recommendation at its 70% / 75% cut-offs,
+ * between two runs of an unchanged plan.
  */
-function projectRetirementDuration(
+const SCENARIO_SEED = 20261225
+
+/**
+ * How many full years of income the savings pay at a steady return. Each year goes through
+ * the same `runDrawdownYear` the projection and Monte Carlo use, so income is paid monthly
+ * and growth follows the plan's compounding method. (It used to take the whole year's
+ * income on day one and grow the rest at the plain annual rate, so it disagreed with the
+ * success rate shown beside it.)
+ *
+ * @param netReturn - NOMINAL annual return net of fees, decimal
+ */
+export function projectRetirementDuration(
   savings: number,
   firstYearExpenses: number,
-  realReturn: number,
+  netReturn: number,
   inflation: number,
+  compoundingMethod: CompoundingMethod,
 ): number {
-  let yearsCovered = 0
-  let remainingSavings = savings
-  let yearlyExpenses = firstYearExpenses
+  const pots: DrawdownPot[] = [{ type: "discretionary", balance: savings, costBasis: savings }]
+  const monthlyRates = [calculateMonthlyReturn(netReturn, compoundingMethod)]
 
-  while (remainingSavings > 0 && yearsCovered < 50) {
-    const withdrawalRate = getSpendingPhaseMultiplier(yearsCovered)
-    const actualWithdrawal = yearlyExpenses * withdrawalRate
-
-    if (remainingSavings < actualWithdrawal) break
-
-    remainingSavings -= actualWithdrawal
-    remainingSavings *= 1 + realReturn
-    yearlyExpenses *= 1 + inflation
-    yearsCovered++
+  for (let year = 0; year < MAX_DURATION_YEARS; year++) {
+    const expenses = escalate(firstYearExpenses, year, inflation) * getSpendingPhaseMultiplier(year)
+    if (runDrawdownYear(pots, monthlyRates, expenses, 0).shortfall) return year
   }
-
-  return yearsCovered
+  return MAX_DURATION_YEARS
 }
 
 /**
@@ -155,7 +163,7 @@ function runFullMonteCarloSimulation(
     personalInfo,
     retirementGoals,
     syntheticDrawdownConfig,
-    { numberOfRuns: iterations, volatilityScale: 1 },
+    { numberOfRuns: iterations, volatilityScale: 1, randomSeed: SCENARIO_SEED },
     marketAssumptions,
   )
 
@@ -214,6 +222,7 @@ export function compareScenarios(params: ScenarioComparisonParams): ScenarioComp
       annualWithdrawal,
       nominalReturn,
       inflationRate,
+      compoundingMethod,
     )
 
     // Monte Carlo success probability including both accumulation and drawdown phases

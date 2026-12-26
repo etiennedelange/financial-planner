@@ -1,5 +1,7 @@
 import type { ProjectionResult } from "@/types"
-import { escalate, percentToRate } from "./money-time"
+import { incomeGoalForDrawdownYear } from "../projection-engine"
+import { percentToRate } from "./money-time"
+import { getSpendingPhaseMultiplier } from "./spending-phase"
 
 export interface SustainabilityPoint {
   age: number
@@ -29,7 +31,11 @@ interface BuildIncomeSustainabilitySeriesParams {
  *  - nominal: projected gross monthly withdrawal vs. desired income escalated to
  *    that age
  *  - real:    projected gross monthly withdrawal deflated to today's value vs.
- *    desired income as entered today
+ *    desired income in today's rands
+ *
+ * In both modes the target follows the spending phases (100% → 80% → 70%+), because the
+ * engine only tries to pay that much. Until 2026-12-25 the target ignored them, so a plan
+ * that met its goal every year still showed a 20% gap from year 16 of retirement.
  */
 export function buildIncomeSustainabilitySeries({
   projection,
@@ -48,10 +54,16 @@ export function buildIncomeSustainabilitySeries({
     const income =
       displayMode === "real" ? row.inflationAdjustedWithdrawal / 12 : row.withdrawals / 12
 
+    const drawdownYear = row.age - retirementAge
     const target =
       displayMode === "real"
-        ? desiredMonthlyIncome
-        : escalate(desiredMonthlyIncome, row.age - currentAge, rate)
+        ? desiredMonthlyIncome * getSpendingPhaseMultiplier(drawdownYear)
+        : incomeGoalForDrawdownYear(
+            desiredMonthlyIncome,
+            retirementAge - currentAge,
+            drawdownYear,
+            rate,
+          ) / 12
 
     points.push({ age: row.age, income, target })
   }

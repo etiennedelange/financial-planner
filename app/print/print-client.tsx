@@ -1,6 +1,7 @@
 "use client"
 
 import { calculateProjection } from "@/lib/calculations/projection-engine"
+import { sumLifetime } from "@/lib/calculations/utils/lifetime-total"
 import { useCalculatorStore } from "@/lib/store/calculator-store"
 import { useStoresHydrated } from "@/components/local-data-provider"
 import { formatCurrency } from "@/lib/utils/currency"
@@ -88,8 +89,9 @@ export function PrintClient() {
   }
 
   const { personalInfo, retirementGoals, assumptions, accounts, displayMode } = plan
-  // assumptions.inflationRate is stored as a percentage (e.g. 5.5); formatCurrency expects a decimal
-  const inflationRate = assumptions.inflationRate / 100
+  // The goal's rate is the one the projection itself used. Stored as a percentage (5.5);
+  // formatCurrency expects a decimal.
+  const inflationRate = retirementGoals.inflationRate / 100
   const yearsToRetirement = personalInfo.retirementAge - personalInfo.currentAge
   const retirementRows = projection.yearlyProjections.filter(
     (r) => r.age >= personalInfo.retirementAge,
@@ -235,7 +237,15 @@ export function PrintClient() {
           </div>
           <div className="metric">
             <div className="metric-label">Total Income Tax (retirement)</div>
-            <div className="metric-value">{fRetirement(projection.totalLifetimeIncomeTax)}</div>
+            <div className="metric-value">
+              {formatCurrency(
+                sumLifetime(projection.yearlyProjections, (r) => r.incomeTax, {
+                  displayMode,
+                  currentAge: personalInfo.currentAge,
+                  inflationRate,
+                }),
+              )}
+            </div>
           </div>
           <div className="metric">
             <div className="metric-label">Lump Sum Tax</div>
@@ -313,17 +323,13 @@ export function PrintClient() {
                 <td>Cash Return</td>
                 <td>{assumptions.cashReturn.toFixed(1)}%</td>
                 <td>Inflation Rate</td>
-                <td>{assumptions.inflationRate.toFixed(1)}%</td>
+                <td>{retirementGoals.inflationRate.toFixed(1)}%</td>
               </tr>
               <tr>
-                <td>Legacy Amount</td>
-                <td>{formatCurrency(retirementGoals.legacyAmount)}</td>
                 <td>Compounding</td>
                 <td style={{ textTransform: "capitalize" }}>{assumptions.compoundingMethod}</td>
-              </tr>
-              <tr>
                 <td>Future Tax Relief</td>
-                <td colSpan={3}>
+                <td>
                   {
                     TAX_THRESHOLD_RELIEF_LABELS[
                       assumptions.taxThresholdRelief ?? DEFAULT_TAX_THRESHOLD_RELIEF

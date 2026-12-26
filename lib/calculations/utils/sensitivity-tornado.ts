@@ -11,6 +11,7 @@ import {
   DEFAULT_SENSITIVITY_DELTAS,
   type SensitivityDeltas,
 } from "./apply-sensitivity-deltas"
+import { deflate, percentToRate } from "./money-time"
 
 export interface TornadoBar {
   key: string
@@ -29,6 +30,7 @@ interface BuildTornadoParams {
   retirementGoals: RetirementGoals
   drawdownConfig: DrawdownConfig
   assumptions: MarketAssumptions
+  displayMode: "nominal" | "real"
 }
 
 const LEVERS: {
@@ -70,6 +72,10 @@ const LEVERS: {
  * retirement moves when each lever is pulled in either direction. Reuses the
  * shared sensitivity-delta transform and projection engine, so the chart can
  * never drift out of step with what the plan actually computes.
+ *
+ * In "real" mode each nest egg is deflated from ITS OWN retirement date before the two are
+ * compared. Retiring two years later always adds nominal rands, but two more years of
+ * inflation take some of that back; only the today's-value comparison shows the real gain.
  */
 export function buildSensitivityTornado({
   accounts,
@@ -77,29 +83,30 @@ export function buildSensitivityTornado({
   retirementGoals,
   drawdownConfig,
   assumptions,
+  displayMode,
 }: BuildTornadoParams): TornadoBar[] {
   if (accounts.length === 0) return []
 
-  const baseline = calculateProjection(
-    accounts,
-    personalInfo,
-    retirementGoals,
-    drawdownConfig,
-    assumptions,
-  ).portfolioAtRetirement
-
-  if (baseline <= 0) return []
-
   const nestEggFor = (deltas: SensitivityDeltas): number => {
     const scaled = applySensitivityDeltas(accounts, personalInfo, retirementGoals, deltas)
-    return calculateProjection(
+    const { portfolioAtRetirement } = calculateProjection(
       scaled.accounts,
       scaled.personalInfo,
       scaled.retirementGoals,
       drawdownConfig,
       assumptions,
-    ).portfolioAtRetirement
+    )
+    return displayMode === "real"
+      ? deflate(
+          portfolioAtRetirement,
+          scaled.personalInfo.retirementAge - scaled.personalInfo.currentAge,
+          percentToRate(retirementGoals.inflationRate),
+        )
+      : portfolioAtRetirement
   }
+
+  const baseline = nestEggFor(DEFAULT_SENSITIVITY_DELTAS)
+  if (baseline <= 0) return []
 
   return LEVERS.map((lever) => {
     const low = nestEggFor(lever.low)

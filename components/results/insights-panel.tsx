@@ -9,6 +9,7 @@ import { useShallow } from "zustand/react/shallow"
 import { calculateOptimalContribution } from "@/lib/calculations/optimal-contribution"
 import { calculateCostOfDelay } from "@/lib/calculations/cost-of-delay"
 import { projectMedicalCosts } from "@/lib/calculations/medical-costs"
+import { sumLifetime } from "@/lib/calculations/utils/lifetime-total"
 import { computePortfolioTotals } from "@/lib/calculations/utils/portfolio-totals"
 import { formatCurrency } from "@/lib/utils/currency"
 import { InfoTooltip } from "@/components/ui/info-tooltip"
@@ -194,7 +195,7 @@ export function InsightsPanel() {
         leading={<Clock className="h-4 w-4 text-muted-foreground flex-none" />}
         trailing={
           <InfoTooltip
-            content="Shows how much retirement savings you lose by delaying your start. Due to compound growth, starting early has a massive impact - every year you delay costs you years of compound returns. The earlier you start, the less you need to contribute per month."
+            content="Shows how much retirement savings you lose by delaying your start. Due to compound growth, starting early has a massive impact - every year you delay costs you years of compound returns. Your contribution is assumed to keep escalating while you wait, so you would start at the amount you'd be paying by then. The earlier you start, the less you need to contribute per month."
             side="right"
           />
         }
@@ -258,11 +259,11 @@ export function InsightsPanel() {
       {/* Medical Costs */}
       <PageCard
         label="Medical Cost Projection"
-        description="SA medical inflation: ~9% p.a. (vs 5.5% general)"
+        description={`SA medical inflation: ~9% p.a. (vs ${retirementGoals.inflationRate}% general)`}
         leading={<Heart className="h-4 w-4 text-muted-foreground flex-none" />}
         trailing={
           <InfoTooltip
-            content="Projects medical aid costs in retirement. SA medical inflation averages ~9% p.a. (higher than general inflation at 5.5%). These costs typically increase with age and can be a significant retirement expense. Plan to allocate 10-15% of retirement income for medical costs."
+            content="Projects medical aid costs in retirement. SA medical inflation averages ~9% p.a. (higher than general inflation). These costs typically increase with age and can be a significant retirement expense. Plan to allocate 10-15% of retirement income for medical costs."
             side="right"
           />
         }
@@ -281,39 +282,44 @@ export function InsightsPanel() {
               /month
             </span>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">At age 75:</span>
-            <span className="font-semibold">
-              {formatCurrency(
-                insights.medical.medicalCostAt75,
-                displayMode,
-                75 - personalInfo.currentAge,
-                insights.inflationRate,
-              )}
-              /month
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">At age 85:</span>
-            <span className="font-semibold">
-              {formatCurrency(
-                insights.medical.medicalCostAt85,
-                displayMode,
-                85 - personalInfo.currentAge,
-                insights.inflationRate,
-              )}
-              /month
-            </span>
-          </div>
+          {insights.medical.medicalCostAt75 !== null && (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">At age 75:</span>
+              <span className="font-semibold">
+                {formatCurrency(
+                  insights.medical.medicalCostAt75,
+                  displayMode,
+                  75 - personalInfo.currentAge,
+                  insights.inflationRate,
+                )}
+                /month
+              </span>
+            </div>
+          )}
+          {insights.medical.medicalCostAt85 !== null && (
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">At age 85:</span>
+              <span className="font-semibold">
+                {formatCurrency(
+                  insights.medical.medicalCostAt85,
+                  displayMode,
+                  85 - personalInfo.currentAge,
+                  insights.inflationRate,
+                )}
+                /month
+              </span>
+            </div>
+          )}
           <div className="mt-3 border-t pt-3">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Total medical in retirement:</span>
               <span className="font-semibold text-lg">
                 {formatCurrency(
-                  insights.medical.totalMedicalCostInRetirement,
-                  displayMode,
-                  insights.yearsToRetirement,
-                  insights.inflationRate,
+                  sumLifetime(insights.medical.yearlyBreakdown, (y) => y.annualMedicalCost, {
+                    displayMode,
+                    currentAge: personalInfo.currentAge,
+                    inflationRate: insights.inflationRate,
+                  }),
                 )}
               </span>
             </div>

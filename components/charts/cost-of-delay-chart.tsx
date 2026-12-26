@@ -11,7 +11,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { calculateCostOfDelay } from "@/lib/calculations/cost-of-delay"
-import { formatCurrency } from "@/lib/utils/currency"
+import { formatCurrency, toRealValue } from "@/lib/utils/currency"
 import type { PersonalInfo, RetirementGoals, CompoundingMethod } from "@/types"
 import { Clock } from "lucide-react"
 import { memo, useMemo } from "react"
@@ -25,6 +25,7 @@ interface CostOfDelayChartProps {
   fees: number // decimal
   contributionEscalation: number // decimal
   compoundingMethod: CompoundingMethod
+  displayMode: "nominal" | "real"
 }
 
 const chartConfig = {
@@ -40,6 +41,7 @@ export const CostOfDelayChart = memo(function CostOfDelayChart({
   fees,
   contributionEscalation,
   compoundingMethod,
+  displayMode,
 }: CostOfDelayChartProps) {
   const result = useMemo(
     () =>
@@ -65,14 +67,34 @@ export const CostOfDelayChart = memo(function CostOfDelayChart({
     ],
   )
 
-  const data = useMemo(
-    () => [
-      { name: "1 year", cost: result.costOfOneYearDelay, pct: result.percentageLostOneYear },
-      { name: "2 years", cost: result.costOfTwoYearDelay, pct: result.percentageLostTwoYear },
-      { name: "5 years", cost: result.costOfFiveYearDelay, pct: result.percentageLostFiveYear },
-    ],
-    [result],
-  )
+  const data = useMemo(() => {
+    // Every scenario retires on the same date, so all three share one deflator
+    const inBasis = (cost: number) =>
+      displayMode === "real"
+        ? toRealValue(
+            cost,
+            personalInfo.retirementAge - personalInfo.currentAge,
+            retirementGoals.inflationRate / 100,
+          )
+        : cost
+    return [
+      {
+        name: "1 year",
+        cost: inBasis(result.costOfOneYearDelay),
+        pct: result.percentageLostOneYear,
+      },
+      {
+        name: "2 years",
+        cost: inBasis(result.costOfTwoYearDelay),
+        pct: result.percentageLostTwoYear,
+      },
+      {
+        name: "5 years",
+        cost: inBasis(result.costOfFiveYearDelay),
+        pct: result.percentageLostFiveYear,
+      },
+    ]
+  }, [result, displayMode, personalInfo, retirementGoals])
 
   const hasAnyCost = data.some((d) => d.cost > 0)
 
@@ -105,7 +127,8 @@ export const CostOfDelayChart = memo(function CostOfDelayChart({
       <div className="px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-3 space-y-1">
         <SectionLabel>Cost of Delay</SectionLabel>
         <p className="text-sm text-muted-foreground pl-3">
-          Nest egg lost by delaying the start of saving
+          {displayMode === "real" ? "Today's value" : "Future value"} · nest egg lost by delaying
+          the start of saving
         </p>
       </div>
       <CardContent className="w-full overflow-x-auto px-2 pb-2 pt-0 md:px-6 md:pb-6">

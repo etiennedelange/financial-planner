@@ -16,6 +16,7 @@
  *  - Optional config of 0     -> rendered as "0", not dropped (`0 && …` renders text "0").
  *  - A genuine 0 from the engine is shown as 0; no `||` fallbacks that swallow it.
  */
+import { computePortfolioTotals } from "@/lib/calculations/utils/portfolio-totals"
 import { SA_DEFAULTS, SA_DEFAULTS_DISPLAY } from "@/lib/constants/defaults"
 import { INCOME_TAX_BRACKETS_CONFIG, TAX_YEAR } from "@/lib/constants/tax-year.config"
 import { SA_TAX_LIMITS } from "@/lib/constants/limits"
@@ -386,10 +387,7 @@ export function buildDebugModel(input: DebugInput): DebugModel {
   const weightedReturn = weightBy((a) => a.expectedReturn, SA_DEFAULTS.equityReturn)
   const weightedFees = weightBy((a) => a.annualFees, 0.01)
   const netReturn = weightedReturn - weightedFees
-  const avgEscalation =
-    accounts.length > 0
-      ? accounts.reduce((s, a) => s + a.contributionEscalation / 100, 0) / accounts.length
-      : SA_DEFAULTS.contributionEscalation
+  const { avgEscalation } = computePortfolioTotals(accounts)
   const weightingMethod =
     totalBalance === 0 ? "Contribution weights (balance is R0)" : "Balance weights"
   const monthlyReturn = calculateMonthlyReturn(netReturn, compoundingMethod)
@@ -457,9 +455,6 @@ export function buildDebugModel(input: DebugInput): DebugModel {
         basis: "today's rands",
       }),
       row("inflation", "Inflation", rawPct(retirementGoals.inflationRate)),
-      row("legacy", "Legacy amount", money(retirementGoals.legacyAmount), {
-        basis: "today's rands",
-      }),
     ],
   })
 
@@ -571,7 +566,9 @@ export function buildDebugModel(input: DebugInput): DebugModel {
       }),
       row("weighted-return", "Weighted return", pct(weightedReturn)),
       row("weighted-fees", "Weighted fees", pct(weightedFees)),
-      row("avg-escalation", "Average escalation", pct(avgEscalation)),
+      row("avg-escalation", "Average escalation", pct(avgEscalation), {
+        basis: "weighted by contribution",
+      }),
       row("net-return", "Net return", pct(netReturn), { basis: "return − fees" }),
       row("monthly-return", "Monthly return rate", pct(monthlyReturn), {
         basis: `${compoundingMethod} compounding`,

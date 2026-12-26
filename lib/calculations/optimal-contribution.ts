@@ -29,12 +29,17 @@ interface OptimalContributionResult {
   isAchievable: boolean
 }
 
-/** Search starts here and doubles until a contribution reaches the target. */
-const INITIAL_SEARCH_CEILING = 100000
+/** Contributions are recommended in steps of this many rands. */
+const CONTRIBUTION_STEP = 100
 
 /**
- * Calculate optimal monthly contribution using binary search
- * Finds the minimum contribution needed to achieve desired retirement income
+ * The smallest monthly contribution, in whole R100s, that reaches the nest egg needed for
+ * the desired retirement income.
+ *
+ * Solved directly rather than searched for: every contribution compounds independently, so
+ * final savings = (growth of what is already saved) + contribution × (final value of R1 a
+ * month). The earlier binary search stopped within R100 and THEN rounded up, so it could
+ * recommend R100 a month more than needed.
  */
 export function calculateOptimalContribution(
   params: OptimalContributionParams,
@@ -79,6 +84,16 @@ export function calculateOptimalContribution(
     netReturn,
     compoundingMethod,
   )
+  // With nothing withdrawn, no nest egg pays an income: that is not "already enough"
+  if (withdrawalRate <= 0 && desiredAnnualAtRetirement > 0) {
+    return {
+      optimalMonthlyContribution: 0,
+      targetNestEgg,
+      projectedNestEgg: currentProjection,
+      yearsToRetirement,
+      isAchievable: false,
+    }
+  }
   if (currentProjection >= targetNestEgg) {
     return {
       optimalMonthlyContribution: 0,
@@ -99,16 +114,18 @@ export function calculateOptimalContribution(
       compoundingMethod,
     )
 
-  // The search used to have a fixed R100k/month ceiling. A goal needing more — or any goal
-  // with no years left to contribute — never satisfied the search, so the result stayed at
-  // R0 and the insights panel told the user "You're on track!". Grow the ceiling until it
-  // reaches the target, and report the goal as unachievable if even the largest accepted
-  // amount does not.
-  let maxContribution = INITIAL_SEARCH_CEILING
-  while (projectWith(maxContribution) < targetNestEgg && maxContribution < MAX_MONETARY_AMOUNT) {
-    maxContribution = Math.min(maxContribution * 2, MAX_MONETARY_AMOUNT)
-  }
-  if (projectWith(maxContribution) < targetNestEgg) {
+  // Final value of R1/month. Zero with no years left to contribute, in which case nothing
+  // the user pays in can help: report the goal as unachievable, never as "on track".
+  const valueOfOneRand = projectFinalSavings(
+    0,
+    1,
+    yearsToRetirement,
+    safeEscalation,
+    netReturn,
+    compoundingMethod,
+  )
+  const exact = valueOfOneRand > 0 ? (targetNestEgg - currentProjection) / valueOfOneRand : Infinity
+  if (exact > MAX_MONETARY_AMOUNT) {
     return {
       optimalMonthlyContribution: 0,
       targetNestEgg,
@@ -118,31 +135,17 @@ export function calculateOptimalContribution(
     }
   }
 
-  // Binary search to find optimal contribution
-  let minContribution = 0
-  let optimalContribution = maxContribution
-
-  while (maxContribution - minContribution > 100) {
-    // Within R100 precision
-    const midContribution = (minContribution + maxContribution) / 2
-
-    const finalSavings = projectWith(midContribution)
-
-    if (finalSavings >= targetNestEgg) {
-      maxContribution = midContribution
-      optimalContribution = midContribution
-    } else {
-      minContribution = midContribution
-    }
+  // The small tolerance keeps rounding noise (R3,000.0000001) from costing a whole step
+  let optimalMonthlyContribution =
+    Math.max(1, Math.ceil(exact / CONTRIBUTION_STEP - 1e-9)) * CONTRIBUTION_STEP
+  if (projectWith(optimalMonthlyContribution) < targetNestEgg) {
+    optimalMonthlyContribution += CONTRIBUTION_STEP
   }
 
-  // Get projected nest egg with optimal contribution
-  const projectedNestEgg = projectWith(optimalContribution)
-
   return {
-    optimalMonthlyContribution: Math.ceil(optimalContribution / 100) * 100, // Round up to nearest R100
+    optimalMonthlyContribution,
     targetNestEgg,
-    projectedNestEgg,
+    projectedNestEgg: projectWith(optimalMonthlyContribution),
     yearsToRetirement,
     isAchievable: true,
   }

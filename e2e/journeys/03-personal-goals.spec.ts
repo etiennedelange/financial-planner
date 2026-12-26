@@ -11,7 +11,7 @@ import { SINGLE_TFSA_STATE } from "../fixtures/state-seeds"
  * page, checks what changed on Overview, Projections and Risk, and hits a validation rule.
  *
  * Key areas documented:
- * - Personal information (ages, annual income) and goals (income, legacy, inflation) on Plan
+ * - Personal information (ages, annual income) and goals (income, inflation) on Plan
  * - Fields show formatted values (750 000) but the store holds plain numbers
  * - The effect of the edits on Overview and Risk
  * - Validation: an invalid age is explained and never reaches the store
@@ -89,11 +89,6 @@ test.describe("Journey 3: Personal Information & Goals", () => {
       description: "Desired monthly income set to R40 000",
     })
 
-    await fillNumber(page, /legacy goal/i, "500000")
-    await screenshots.capture("legacy-goal-updated", {
-      description: "Legacy goal set to R500 000",
-    })
-
     await fillNumber(page, /expected inflation/i, "6.5")
     await expect(field(page, /expected inflation/i)).toHaveValue("6.5")
     await screenshots.capture("inflation-rate-updated", {
@@ -111,7 +106,6 @@ test.describe("Journey 3: Personal Information & Goals", () => {
           life: s?.personalInfo.lifeExpectancy,
           income: s?.personalInfo.annualIncome,
           desired: s?.retirementGoals.desiredMonthlyIncome,
-          legacy: s?.retirementGoals.legacyAmount,
           inflation: s?.retirementGoals.inflationRate,
         }
       })
@@ -121,7 +115,6 @@ test.describe("Journey 3: Personal Information & Goals", () => {
         life: 85,
         income: 750000,
         desired: 40000,
-        legacy: 500000,
         inflation: 6.5,
       })
 

@@ -12,7 +12,7 @@ import {
   DEFAULT_SENSITIVITY_DELTAS,
   type SensitivityDeltas,
 } from "@/lib/calculations/utils/apply-sensitivity-deltas"
-import { formatCurrency, formatCurrencyCompact } from "@/lib/utils/currency"
+import { formatCurrency, formatCurrencyCompact, toRealValue } from "@/lib/utils/currency"
 import { cn } from "@/lib/utils"
 
 function isAtDefault(deltas: SensitivityDeltas): boolean {
@@ -31,6 +31,7 @@ export function WhatIfPanel() {
     retirementGoals,
     assumptions,
     drawdownConfig,
+    displayMode,
     setPersonalInfo,
     setRetirementGoals,
     updateAccount,
@@ -41,6 +42,7 @@ export function WhatIfPanel() {
       retirementGoals: state.retirementGoals,
       assumptions: state.assumptions,
       drawdownConfig: state.drawdownConfig,
+      displayMode: state.displayMode,
       setPersonalInfo: state.setPersonalInfo,
       setRetirementGoals: state.setRetirementGoals,
       updateAccount: state.updateAccount,
@@ -123,9 +125,22 @@ export function WhatIfPanel() {
       : scaledAccounts.reduce((sum, acc) => sum + acc.expectedReturn * acc.currentBalance, 0) /
         totalBalance
 
+  // Each nest egg is converted from its OWN retirement date: moving the retirement age moves
+  // the date the money is in, not only the amount.
+  const nestEggIn = (nestEgg: number, info: typeof personalInfo) =>
+    displayMode === "real"
+      ? toRealValue(
+          nestEgg,
+          info.retirementAge - info.currentAge,
+          retirementGoals.inflationRate / 100,
+        )
+      : nestEgg
+  const sandboxNestEgg = nestEggIn(
+    sandboxProjection?.portfolioAtRetirement ?? 0,
+    scaledPersonalInfo,
+  )
   const nestEggDelta =
-    (sandboxProjection?.portfolioAtRetirement ?? 0) -
-    (baselineProjection?.portfolioAtRetirement ?? 0)
+    sandboxNestEgg - nestEggIn(baselineProjection?.portfolioAtRetirement ?? 0, personalInfo)
   // Deterministic: the first age the income cannot be paid in full (null = never).
   // Market-risk odds live on the Risk page, not here.
   const lifeExpectancy = scaledPersonalInfo.lifeExpectancy
@@ -211,10 +226,11 @@ export function WhatIfPanel() {
 
         <div className="rounded-lg border bg-muted/30 p-4 space-y-4">
           <div>
-            <p className="text-sm text-muted-foreground">Projected nest egg at retirement</p>
-            <p className="text-2xl font-bold font-mono">
-              {formatCurrency(sandboxProjection?.portfolioAtRetirement ?? 0)}
+            <p className="text-sm text-muted-foreground">
+              Projected nest egg at retirement (
+              {displayMode === "real" ? "today's value" : "future value"})
             </p>
+            <p className="text-2xl font-bold font-mono">{formatCurrency(sandboxNestEgg)}</p>
             {!atDefault && nestEggDelta !== 0 && (
               <p className={cn("text-xs", nestEggDelta > 0 ? "text-chart-2" : "text-destructive")}>
                 {nestEggDelta > 0 ? "+" : "-"}

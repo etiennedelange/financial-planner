@@ -18,10 +18,6 @@ const schema = z.object({
     .number({ error: "Enter your desired monthly income" })
     .min(0, "Desired monthly income cannot be negative")
     .max(MAX_MONETARY_AMOUNT, "Enter a realistic amount (R1 trillion or less)"),
-  legacyAmount: z
-    .number({ error: "Enter a legacy amount" })
-    .min(0, "Legacy amount cannot be negative")
-    .max(MAX_MONETARY_AMOUNT, "Enter a realistic amount (R1 trillion or less)"),
 })
 
 type FormData = z.infer<typeof schema>
@@ -65,18 +61,12 @@ export function RetirementGoalsForm() {
 
   useEffect(() => {
     const current = getValues()
-    if (
-      current.desiredMonthlyIncome === retirementGoals.desiredMonthlyIncome &&
-      current.legacyAmount === retirementGoals.legacyAmount
-    ) {
-      return
-    }
+    if (current.desiredMonthlyIncome === retirementGoals.desiredMonthlyIncome) return
 
     reset({
       desiredMonthlyIncome: retirementGoals.desiredMonthlyIncome,
-      legacyAmount: retirementGoals.legacyAmount,
     })
-  }, [retirementGoals.desiredMonthlyIncome, retirementGoals.legacyAmount, reset, getValues])
+  }, [retirementGoals.desiredMonthlyIncome, reset, getValues])
 
   // Calculate inflation-adjusted income at retirement (uses inflation from Market Assumptions)
   const yearsToRetirement = personalInfo.retirementAge - personalInfo.currentAge
@@ -89,7 +79,7 @@ export function RetirementGoalsForm() {
   return (
     <PageCard
       label="Retirement Goals"
-      description="Your target income in today's purchasing power and estate goal. Both are inflated to your retirement date."
+      description="Your target income in today's purchasing power. It is inflated to your retirement date."
       contentClassName="space-y-4"
     >
       <div className="flex flex-wrap gap-x-4 gap-y-5">
@@ -122,30 +112,6 @@ export function RetirementGoalsForm() {
                   </>
                 ) : undefined
               }
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="legacyAmount"
-          render={({ field }) => (
-            <NumberField
-              id="legacyAmount"
-              label="Legacy goal"
-              tooltip="Amount you want to leave behind for heirs or charity. This is in today's money and will be added to your target nest egg. Setting this higher increases the required nest egg and may reduce your success rate if current savings/contributions are insufficient."
-              prefix="R"
-              width="money"
-              group
-              min={0}
-              step={50_000}
-              hardMax={MAX_MONETARY_AMOUNT}
-              value={field.value}
-              onValueChange={field.onChange}
-              onBlur={field.onBlur}
-              name={field.name}
-              inputRef={field.ref}
-              error={errors.legacyAmount?.message}
-              hint="In today's Rands"
             />
           )}
         />

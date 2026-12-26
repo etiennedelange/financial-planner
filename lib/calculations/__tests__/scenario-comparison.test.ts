@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vite-plus/test"
-import { compareScenarios, INVESTMENT_SCENARIOS } from "../scenario-comparison"
+import {
+  compareScenarios,
+  INVESTMENT_SCENARIOS,
+  projectRetirementDuration,
+} from "../scenario-comparison"
+import { calculateProjection } from "../projection-engine"
 import type { PersonalInfo, RetirementGoals, DrawdownConfig, CompoundingMethod } from "@/types"
 
 describe("INVESTMENT_SCENARIOS", () => {
@@ -71,7 +76,6 @@ describe("compareScenarios", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 45000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseDrawdownConfig: DrawdownConfig = {
@@ -419,7 +423,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 40000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         contributionEscalation: 0.06,
@@ -444,7 +447,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 60000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         contributionEscalation: 0.06,
@@ -469,7 +471,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 70000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         contributionEscalation: 0.06,
@@ -487,7 +488,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 45000,
           inflationRate: 5.5, // SA inflation
-          legacyAmount: 0,
         },
       })
 
@@ -539,6 +539,95 @@ describe("compareScenarios", () => {
       // Slow-Go (15-25): 80%
       // No-Go (25+): 70% base
       expect(result.balanced.yearsLasts).toBeGreaterThan(0)
+    })
+  })
+})
+
+describe("reproducibility", () => {
+  it("gives identical results for an unchanged plan", () => {
+    const params = {
+      currentSavings: 500_000,
+      monthlyContribution: 5000,
+      personalInfo: { currentAge: 35, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
+      retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
+      drawdownConfig: {
+        strategy: "fixed_percentage" as const,
+        initialWithdrawalRate: 4,
+        minimumWithdrawal: 0,
+        maximumWithdrawal: 100000,
+        lumpSumPercentage: 0,
+      },
+      contributionEscalation: 0.06,
+      fees: 0.01,
+      compoundingMethod: "nominal" as const,
+    }
+    expect(compareScenarios(params)).toEqual(compareScenarios(params))
+  })
+})
+
+describe("projectRetirementDuration", () => {
+  describe("Critical SA scenarios", () => {
+    it.each(["nominal", "compound"] as const)(
+      "agrees with the age at which the projection runs short (%s)",
+      (compoundingMethod) => {
+        // R3m discretionary, retiring today on R20k a month, 9% return after 1% fees
+        const projection = calculateProjection(
+          [
+            {
+              id: "d",
+              name: "D",
+              provider: "",
+              type: "discretionary",
+              currentBalance: 3_000_000,
+              monthlyContribution: 0,
+              expectedReturn: 10,
+              annualFees: 1,
+              contributionEscalation: 0,
+            },
+          ],
+          { currentAge: 60, retirementAge: 60, lifeExpectancy: 105, annualIncome: 0 },
+          { desiredMonthlyIncome: 20000, inflationRate: 5.5 },
+          {
+            strategy: "fixed_amount_inflation_adjusted",
+            initialWithdrawalRate: 4,
+            minimumWithdrawal: 0,
+            maximumWithdrawal: 1e9,
+            lumpSumPercentage: 0,
+          },
+          {
+            equityReturn: 11,
+            bondReturn: 8,
+            cashReturn: 6,
+            equityVolatility: 16,
+            bondVolatility: 6,
+            inflationRate: 5.5,
+            compoundingMethod,
+          },
+        )
+        expect(projection.portfolioDepletionAge).not.toBeNull()
+        expect(projectRetirementDuration(3_000_000, 240_000, 0.09, 0.055, compoundingMethod)).toBe(
+          projection.portfolioDepletionAge! - 60,
+        )
+      },
+    )
+  })
+
+  describe("Compounding methods", () => {
+    it("at 0% return and inflation pays exactly balance ÷ income years, either way", () => {
+      // R100k a year from R1m: ten full years at 100% spending
+      expect(projectRetirementDuration(1_000_000, 100_000, 0, 0, "nominal")).toBe(10)
+      expect(projectRetirementDuration(1_000_000, 100_000, 0, 0, "compound")).toBe(10)
+    })
+  })
+
+  describe("Edge cases", () => {
+    it("no savings last no years; ample savings stop at the 50-year cap", () => {
+      expect(projectRetirementDuration(0, 100_000, 0.1, 0.055, "nominal")).toBe(0)
+      expect(projectRetirementDuration(1e9, 100_000, 0.1, 0.055, "nominal")).toBe(50)
+    })
+
+    it("a goal above the savings is not covered for even one year", () => {
+      expect(projectRetirementDuration(50_000, 100_000, 0.1, 0.055, "nominal")).toBe(0)
     })
   })
 })

@@ -29,7 +29,6 @@ describe("Cross-tab consistency", () => {
   const testRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 30000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const testDrawdownConfig: DrawdownConfig = {
@@ -419,7 +418,6 @@ describe("Cross-tab consistency", () => {
       const highIncomeGoals: RetirementGoals = {
         desiredMonthlyIncome: 100000, // Very high
         inflationRate: 5.5,
-        legacyAmount: 0,
       }
 
       const projection = calculateProjection(

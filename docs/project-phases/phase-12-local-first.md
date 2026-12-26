@@ -14,7 +14,7 @@ Full write-up: [2026-11-14-remove-accounts-local-first](../history/2026-11-14-re
 
 ## Completed
 
-- [x] Stores persisted to localStorage only (fixed keys, calculator persist v4); cloud sync, identity and scenarios removed
+- [x] Stores persisted to localStorage only (fixed keys, calculator persist v5); cloud sync, identity and scenarios removed
 - [x] `LocalDataProvider` hydration, cross-tab sync via `storage` events, write gate kept
 - [x] Storage failures surfaced (`storage-health` + `StorageHealthBanner`); `navigator.storage.persist()` requested; backup nudge and Data & Privacy settings
 - [x] Backup v2 (plan + expenses), import sanitised with the same clamps as persisted data
