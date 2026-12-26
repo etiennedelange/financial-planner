@@ -1,0 +1,48 @@
+name: Claude review
+
+# Claude reviews each pull request. It signs in with workload identity federation, so there is no
+# API key to store: the IDs below are identifiers, not secrets. Each review is billed.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review
+    # Never for forks: this repo is public and reviews are billed.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # post the review
+      id-token: write # exchanged for a short-lived Claude token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          # Without this the action asks for a Claude GitHub App token first, and skips the review
+          # (as a pass) whenever this file differs from the one on main.
+          github_token: ${{ github.token }}
+          anthropic_federation_rule_id: fdrl_016hXRBFfFYBUgQit7EsQvVe
+          anthropic_organization_id: dc9ec5f9-3de2-4ca8-9c51-5441789c8f34
+          anthropic_service_account_id: svac_0133bh3nHaPywnukicJqjwsG
+          anthropic_workspace_id: wrkspc_01Mwd5ngaUCdJ37JwtWWZtk9
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request against the rules in CLAUDE.md. Report only problems that
+            matter: wrong results, security issues, broken rules, missing tests for calculation
+            changes. Use inline comments for specific lines and one short summary comment. If you
+            find nothing, say so in the summary.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
