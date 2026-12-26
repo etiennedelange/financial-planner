@@ -1,5 +1,8 @@
 # Documentation Update Log
 
+## 2026-12-26
+* **Update**: [Cost of delay escalates while waiting; legacy goal removed](history/2026-12-26-cost-of-delay-escalation-legacy-goal-removed.md) - Delayed savers now start at the contribution they would have reached by then, and the unused legacy goal field is gone from the app and stored plans.
+
 ## 2026-12-25
 * **Update**: [Accuracy and performance bug hunt](history/2026-12-25-accuracy-performance-bug-hunt.md) - Thirteen display and calculation defects fixed (false income gap after year 15, inflated lifetime totals in Today's Value, noisy scenario ranking, unchecked imports that could hang the app) and Monte Carlo made about 2.6× faster with identical results.
 

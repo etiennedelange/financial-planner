@@ -326,14 +326,10 @@ export function PrintClient() {
                 <td>{retirementGoals.inflationRate.toFixed(1)}%</td>
               </tr>
               <tr>
-                <td>Legacy Amount</td>
-                <td>{formatCurrency(retirementGoals.legacyAmount)}</td>
                 <td>Compounding</td>
                 <td style={{ textTransform: "capitalize" }}>{assumptions.compoundingMethod}</td>
-              </tr>
-              <tr>
                 <td>Future Tax Relief</td>
-                <td colSpan={3}>
+                <td>
                   {
                     TAX_THRESHOLD_RELIEF_LABELS[
                       assumptions.taxThresholdRelief ?? DEFAULT_TAX_THRESHOLD_RELIEF

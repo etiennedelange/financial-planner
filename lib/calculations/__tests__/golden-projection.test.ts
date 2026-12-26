@@ -81,22 +81,22 @@ const personas: Array<{ label: string; p: PersonalInfo; g: RetirementGoals }> = 
   {
     label: "mid-career",
     p: { currentAge: 40, retirementAge: 65, lifeExpectancy: 90, annualIncome: 750000 },
-    g: { desiredMonthlyIncome: 35000, inflationRate: 5.5, legacyAmount: 0 },
+    g: { desiredMonthlyIncome: 35000, inflationRate: 5.5 },
   },
   {
     label: "near-retirement",
     p: { currentAge: 60, retirementAge: 65, lifeExpectancy: 90, annualIncome: 1200000 },
-    g: { desiredMonthlyIncome: 55000, inflationRate: 5.5, legacyAmount: 0 },
+    g: { desiredMonthlyIncome: 55000, inflationRate: 5.5 },
   },
   {
     label: "underfunded",
     p: { currentAge: 45, retirementAge: 65, lifeExpectancy: 90, annualIncome: 400000 },
-    g: { desiredMonthlyIncome: 40000, inflationRate: 5.5, legacyAmount: 0 },
+    g: { desiredMonthlyIncome: 40000, inflationRate: 5.5 },
   },
   {
     label: "zero-inflation",
     p: { currentAge: 50, retirementAge: 65, lifeExpectancy: 85, annualIncome: 600000 },
-    g: { desiredMonthlyIncome: 30000, inflationRate: 0, legacyAmount: 0 },
+    g: { desiredMonthlyIncome: 30000, inflationRate: 0 },
   },
 ]
 

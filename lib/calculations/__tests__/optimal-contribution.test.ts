@@ -26,7 +26,6 @@ describe("calculateOptimalContribution", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 30000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseDrawdownConfig: DrawdownConfig = {
@@ -316,7 +315,6 @@ describe("calculateOptimalContribution", () => {
         retirementGoals: {
           desiredMonthlyIncome: 25000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         expectedReturn: 0.11, // Balanced portfolio
@@ -343,7 +341,6 @@ describe("calculateOptimalContribution", () => {
         retirementGoals: {
           desiredMonthlyIncome: 30000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         expectedReturn: 0.1, // Conservative given long time horizon
@@ -376,7 +373,7 @@ describe("calculateOptimalContribution", () => {
           const result = calculateOptimalContribution({
             ...base,
             compoundingMethod,
-            retirementGoals: { desiredMonthlyIncome, inflationRate: 5.5, legacyAmount: 0 },
+            retirementGoals: { desiredMonthlyIncome, inflationRate: 5.5 },
           })
           const nestEgg = (contribution: number) =>
             projectFinalSavings(400_000, contribution, 25, 0.06, 0.1, compoundingMethod)
@@ -398,7 +395,7 @@ describe("calculateOptimalContribution", () => {
         ...base,
         compoundingMethod: "nominal",
         drawdownConfig: { ...baseDrawdownConfig, initialWithdrawalRate: 0 },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
       })
       expect(result.isAchievable).toBe(false)
       expect(result.targetNestEgg).toBe(0)

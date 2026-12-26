@@ -69,7 +69,6 @@ const defaultSettings = {
   retirementGoals: {
     desiredMonthlyIncome: 30000,
     inflationRate: SA_DEFAULTS_DISPLAY.inflation,
-    legacyAmount: 0,
   } as RetirementGoals,
   assumptions: {
     equityReturn: SA_DEFAULTS_DISPLAY.equityReturn,
@@ -110,6 +109,10 @@ export function sanitizePlan<T extends Partial<PlanShape>>(s: T) {
   const assumptions = s.assumptions ?? defaults
   const drawdownDefaults = defaultSettings.drawdownConfig
   const drawdown = s.drawdownConfig
+  // The legacy goal was removed on 2026-12-26 (no calculation ever used it). Older saved
+  // plans and backups still carry it, so drop it here.
+  const { legacyAmount: _removed, ...currentGoals } = (s.retirementGoals ??
+    {}) as Partial<RetirementGoals> & { legacyAmount?: unknown }
   // One inflation rate drives the whole plan; the form writes it to both places. A file
   // where they differ would project at one rate and print at the other, so the goal's rate
   // (the one the engine uses) wins.
@@ -142,10 +145,9 @@ export function sanitizePlan<T extends Partial<PlanShape>>(s: T) {
       annualIncome: clampMonetaryAmount(s.personalInfo?.annualIncome ?? 0),
     },
     retirementGoals: {
-      ...s.retirementGoals,
+      ...currentGoals,
       inflationRate,
       desiredMonthlyIncome: clampMonetaryAmount(s.retirementGoals?.desiredMonthlyIncome ?? 0),
-      legacyAmount: clampMonetaryAmount(s.retirementGoals?.legacyAmount ?? 0),
     },
     drawdownConfig: {
       ...drawdown,

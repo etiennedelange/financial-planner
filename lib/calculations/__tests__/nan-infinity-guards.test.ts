@@ -33,7 +33,6 @@ const personalInfo: PersonalInfo = {
 const goals: RetirementGoals = {
   desiredMonthlyIncome: 30000,
   inflationRate: 5.5,
-  legacyAmount: 0,
 }
 const config: DrawdownConfig = {
   strategy: "fixed_percentage",

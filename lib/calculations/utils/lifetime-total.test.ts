@@ -21,7 +21,7 @@ describe("sumLifetime", () => {
     const projection = calculateProjection(
       [ra],
       { currentAge: 40, retirementAge: 65, lifeExpectancy: 90, annualIncome: 900_000 },
-      { desiredMonthlyIncome: 30_000, inflationRate: 5.5, legacyAmount: 0 },
+      { desiredMonthlyIncome: 30_000, inflationRate: 5.5 },
       {
         strategy: "fixed_percentage",
         initialWithdrawalRate: 5,

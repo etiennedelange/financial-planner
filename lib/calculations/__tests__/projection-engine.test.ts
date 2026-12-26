@@ -33,7 +33,6 @@ describe("calculateProjection", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 30000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseDrawdownConfig: DrawdownConfig = {
@@ -782,7 +781,6 @@ describe("calculateProjection", () => {
       goals: {
         desiredMonthlyIncome: 55000,
         inflationRate: 5.5,
-        legacyAmount: 0,
       } as RetirementGoals,
       config: {
         strategy: "fixed_amount_inflation_adjusted",
@@ -1285,7 +1283,6 @@ describe("calculateProjection", () => {
         {
           desiredMonthlyIncome: 25000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         baseDrawdownConfig,
       )
@@ -1318,7 +1315,6 @@ describe("calculateProjection", () => {
         {
           desiredMonthlyIncome: 25000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         baseDrawdownConfig,
       )
@@ -1771,7 +1767,6 @@ describe("calculateProjection", () => {
     const highEarnerGoals: RetirementGoals = {
       desiredMonthlyIncome: 80000,
       inflationRate: 5.5,
-      legacyAmount: 0,
     }
 
     it("should accumulate excess credit for high earner over accumulation phase", () => {
@@ -1951,7 +1946,6 @@ describe("calculateProjection", () => {
     const divergenceGoals: RetirementGoals = {
       desiredMonthlyIncome: (1000000 * 0.04) / 12, // R40,000/year anchor across all strategies
       inflationRate: 5.5,
-      legacyAmount: 0,
     }
     const divergenceBaseConfig: DrawdownConfig = {
       strategy: "fixed_percentage",

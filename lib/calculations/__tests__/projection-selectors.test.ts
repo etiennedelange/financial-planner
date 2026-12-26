@@ -231,7 +231,7 @@ describe("selectCommutableBalanceAtRetirement", () => {
     calculateProjection(
       accs,
       { currentAge: 65, retirementAge: 65, lifeExpectancy: 90, annualIncome: 0 },
-      { desiredMonthlyIncome: 10_000, inflationRate: 5.5, legacyAmount: 0 },
+      { desiredMonthlyIncome: 10_000, inflationRate: 5.5 },
       {
         strategy: "fixed_percentage",
         initialWithdrawalRate: 4,

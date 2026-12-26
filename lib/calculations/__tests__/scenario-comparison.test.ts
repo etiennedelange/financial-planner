@@ -76,7 +76,6 @@ describe("compareScenarios", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 45000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseDrawdownConfig: DrawdownConfig = {
@@ -424,7 +423,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 40000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         contributionEscalation: 0.06,
@@ -449,7 +447,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 60000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         contributionEscalation: 0.06,
@@ -474,7 +471,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 70000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         contributionEscalation: 0.06,
@@ -492,7 +488,6 @@ describe("compareScenarios", () => {
         retirementGoals: {
           desiredMonthlyIncome: 45000,
           inflationRate: 5.5, // SA inflation
-          legacyAmount: 0,
         },
       })
 
@@ -554,7 +549,7 @@ describe("reproducibility", () => {
       currentSavings: 500_000,
       monthlyContribution: 5000,
       personalInfo: { currentAge: 35, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
-      retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+      retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
       drawdownConfig: {
         strategy: "fixed_percentage" as const,
         initialWithdrawalRate: 4,
@@ -591,7 +586,7 @@ describe("projectRetirementDuration", () => {
             },
           ],
           { currentAge: 60, retirementAge: 60, lifeExpectancy: 105, annualIncome: 0 },
-          { desiredMonthlyIncome: 20000, inflationRate: 5.5, legacyAmount: 0 },
+          { desiredMonthlyIncome: 20000, inflationRate: 5.5 },
           {
             strategy: "fixed_amount_inflation_adjusted",
             initialWithdrawalRate: 4,

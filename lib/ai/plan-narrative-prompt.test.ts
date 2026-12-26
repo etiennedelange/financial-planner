@@ -19,7 +19,6 @@ const personalInfo: PersonalInfo = {
 const retirementGoals: RetirementGoals = {
   desiredMonthlyIncome: 30000,
   inflationRate: 5.5,
-  legacyAmount: 0,
 }
 
 const drawdownConfig: DrawdownConfig = {

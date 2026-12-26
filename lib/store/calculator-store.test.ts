@@ -25,7 +25,7 @@ const mockAccount: Account = {
 
 const mockScenarioData = {
   personalInfo: { currentAge: 45, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
-  retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+  retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
   assumptions: {
     equityReturn: 10.5,
     bondReturn: 8,
@@ -226,6 +226,14 @@ describe("sanitizePlan (shared by migrate and backup import)", () => {
     expect(clean.retirementGoals.inflationRate).toBe(4)
   })
 
+  it("drops the removed legacy goal from older plans and backups", () => {
+    const clean = sanitizePlan({
+      ...mockScenarioData,
+      retirementGoals: { ...mockScenarioData.retirementGoals, legacyAmount: 500_000 } as never,
+    })
+    expect(clean.retirementGoals).toEqual({ desiredMonthlyIncome: 30000, inflationRate: 5.5 })
+  })
+
   it("defaults an unknown display mode to nominal", () => {
     expect(sanitizePlan({ displayMode: "weird" as never }).displayMode).toBe("nominal")
     expect(sanitizePlan({ displayMode: "real" }).displayMode).toBe("real")
@@ -246,7 +254,7 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
           lifeExpectancy: 90,
           annualIncome: absurd,
         },
-        retirementGoals: { desiredMonthlyIncome: absurd, inflationRate: 5.5, legacyAmount: absurd },
+        retirementGoals: { desiredMonthlyIncome: absurd, inflationRate: 5.5 },
         drawdownConfig: {
           strategy: "fixed_percentage",
           initialWithdrawalRate: 4,
@@ -261,7 +269,6 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
 
     expect(migrated.personalInfo.annualIncome).toBe(1_000_000_000_000)
     expect(migrated.retirementGoals.desiredMonthlyIncome).toBe(1_000_000_000_000)
-    expect(migrated.retirementGoals.legacyAmount).toBe(1_000_000_000_000)
     expect(migrated.drawdownConfig.minimumWithdrawal).toBe(1_000_000_000_000)
     expect(migrated.drawdownConfig.maximumWithdrawal).toBe(1_000_000_000_000)
     expect(migrated.accounts[0].currentBalance).toBe(1_000_000_000_000)
@@ -277,7 +284,7 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
           lifeExpectancy: 90,
           annualIncome: 600000,
         },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
         drawdownConfig: {
           strategy: "fixed_percentage",
           initialWithdrawalRate: 4,
@@ -308,7 +315,6 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
 
     expect(migrated.personalInfo.annualIncome).toBe(0)
     expect(migrated.retirementGoals.desiredMonthlyIncome).toBe(0)
-    expect(migrated.retirementGoals.legacyAmount).toBe(0)
     expect(migrated.drawdownConfig.minimumWithdrawal).toBe(0)
     expect(migrated.drawdownConfig.maximumWithdrawal).toBe(0)
     expect(migrated.drawdownConfig.monthlyMedicalAid).toBeUndefined()
@@ -345,7 +351,7 @@ describe("persist migration v2 → v3 (invalid Market Assumptions rates, issue #
           compoundingMethod: "compound",
           taxThresholdRelief: "none",
         },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: null, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: null },
       } as unknown,
       2,
     ) as CalculatorState
@@ -376,7 +382,7 @@ describe("persist migration v2 → v3 (invalid Market Assumptions rates, issue #
           inflationRate: 0,
           compoundingMethod: "nominal",
         },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 0, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 0 },
       } as unknown,
       2,
     ) as CalculatorState
@@ -450,7 +456,7 @@ describe("persist write-gate (write-before-rehydrate clobber regression)", () =>
 
   const persistedSnapshot = {
     personalInfo: { currentAge: 45, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
-    retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+    retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
     assumptions: mockScenarioData.assumptions,
     drawdownConfig: { ...mockScenarioData.drawdownConfig, upperGuardrail: 20, lowerGuardrail: 20 },
     displayMode: "nominal",

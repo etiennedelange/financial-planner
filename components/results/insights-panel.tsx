@@ -195,7 +195,7 @@ export function InsightsPanel() {
         leading={<Clock className="h-4 w-4 text-muted-foreground flex-none" />}
         trailing={
           <InfoTooltip
-            content="Shows how much retirement savings you lose by delaying your start. Due to compound growth, starting early has a massive impact - every year you delay costs you years of compound returns. The earlier you start, the less you need to contribute per month."
+            content="Shows how much retirement savings you lose by delaying your start. Due to compound growth, starting early has a massive impact - every year you delay costs you years of compound returns. Your contribution is assumed to keep escalating while you wait, so you would start at the amount you'd be paying by then. The earlier you start, the less you need to contribute per month."
             side="right"
           />
         }

@@ -187,8 +187,8 @@ Write-up and main-vs-branch comparison: [history](../history/2026-11-01-audit-fi
 - [x] Optimal contribution solved exactly; portfolio escalation weighted by contribution
 - [x] Imported and saved plans are range-checked (persist v5), including a value that hung the app
 - [x] Monte Carlo about 2.6× faster with five accounts, results bit-identical
-- [ ] Decide whether contributions should escalate during a "cost of delay" wait (today they restart at today's amount)
-- [ ] Legacy amount is collected and printed but feeds no calculation: use it or remove it
+- [x] Contributions keep escalating during a "cost of delay" wait ([history](../history/2026-12-26-cost-of-delay-escalation-legacy-goal-removed.md))
+- [x] Legacy goal removed: it was collected and printed but fed no calculation (same history entry)
 
 Details: [history/2026-12-25-accuracy-performance-bug-hunt.md](../history/2026-12-25-accuracy-performance-bug-hunt.md)
 

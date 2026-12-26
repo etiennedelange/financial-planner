@@ -24,7 +24,7 @@ const accounts: Account[] = [
   },
 ]
 const person = { currentAge: 39, retirementAge: 65, lifeExpectancy: 100, annualIncome: 1_150_000 }
-const goals = { desiredMonthlyIncome: 35_000, inflationRate: 5.5, legacyAmount: 0 }
+const goals = { desiredMonthlyIncome: 35_000, inflationRate: 5.5 }
 const dd = {
   strategy: "fixed_amount_inflation_adjusted",
   initialWithdrawalRate: 3.5,

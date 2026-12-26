@@ -455,9 +455,6 @@ export function buildDebugModel(input: DebugInput): DebugModel {
         basis: "today's rands",
       }),
       row("inflation", "Inflation", rawPct(retirementGoals.inflationRate)),
-      row("legacy", "Legacy amount", money(retirementGoals.legacyAmount), {
-        basis: "today's rands",
-      }),
     ],
   })
 
