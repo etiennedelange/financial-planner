@@ -1,8 +1,10 @@
 import { SECURITY_HEADERS, buildCsp } from "../lib/security/headers"
+import { TRUSTED_TYPES_SCRIPT } from "../lib/security/trusted-types"
 
 /** The parts of the Workers runtime this file uses, so the DOM types can stay project-wide. */
 interface RewriterElement {
   setAttribute(name: string, value: string): unknown
+  prepend(content: string, options: { html: boolean }): unknown
 }
 interface Rewriter {
   on(selector: string, handler: { element(element: RewriterElement): void }): Rewriter
@@ -53,7 +55,9 @@ const worker = {
     const addNonce = {
       element: (element: RewriterElement) => void element.setAttribute("nonce", nonce),
     }
+    const policy = `<script nonce="${nonce}">${TRUSTED_TYPES_SCRIPT}</script>`
     const html = new HTMLRewriter()
+      .on("head", { element: (head) => void head.prepend(policy, { html: true }) })
       .on("script", addNonce)
       .on('link[rel="preload"][as="script"]', addNonce)
       .transform(page)

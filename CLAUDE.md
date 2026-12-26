@@ -211,6 +211,10 @@ Design rules:
   (files). See `docs/history/2026-12-26-cloudflare-hosting.md`
 - ❌ Don't import from `"zod"` — import `z` from `@/lib/utils/zod`, which turns off the code
   generation our CSP blocks. `lib/utils/zod.test.ts` enforces this
+- ❌ Don't write HTML strings (`innerHTML`, `dangerouslySetInnerHTML`) or load scripts from
+  elsewhere: Trusted Types refuses them in production, but not in `next dev`. Prefer changing the
+  code to widening `lib/security/trusted-types.ts`
+- ❌ Don't add `preload` to the HSTS header: the owner declined it on 2026-12-26
 - ❌ Don't set `prefetch` on `<Link>`: in a static export Next 16.4 fetches the page instead of
   its `.txt` data and every navigation hangs. The default already prefetches whole pages;
   `components/layout/link-prefetch.test.ts` enforces this

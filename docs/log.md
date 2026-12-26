@@ -1,6 +1,7 @@
 # Documentation Update Log
 
 ## 2026-12-26
+* **Update**: [Trusted Types and window isolation](history/2026-12-26-trusted-types-coop.md) - The CSP refuses strings as code except through one small policy, pages send COOP `same-origin`, and HSTS `preload` is gone because the owner declined it.
 * **Update**: [Compressed pages, no CSP violation](history/2026-12-26-page-compression-csp-violation.md) - The Worker compresses pages itself, because `no-transform` stops Cloudflare doing it, and Zod no longer trips the CSP on every page.
 * **Update**: [Hosting moves to Cloudflare](history/2026-12-26-cloudflare-hosting.md) - The app builds to static files, and a small Worker adds the CSP nonce and security headers.
 * **Update**: [Cost of delay escalates while waiting; legacy goal removed](history/2026-12-26-cost-of-delay-escalation-legacy-goal-removed.md) - Delayed savers now start at the contribution they would have reached by then, and the unused legacy goal field is gone from the app and stored plans.

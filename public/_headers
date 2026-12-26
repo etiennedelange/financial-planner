@@ -2,7 +2,7 @@
 # Pages get theirs from worker/index.ts.
 /*
   X-Content-Type-Options: nosniff
-  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
   Referrer-Policy: strict-origin-when-cross-origin
 
 # File names change with their content.

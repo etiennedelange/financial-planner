@@ -65,6 +65,12 @@ describe("buildCsp", () => {
     expect(directive(csp, "object-src")).toContain("'none'")
   })
 
+  it("refuses strings as code, with no policy but our own", () => {
+    const csp = buildCsp("n", PROD)
+    expect(directive(csp, "require-trusted-types-for")).toBe("require-trusted-types-for 'script'")
+    expect(directive(csp, "trusted-types")).toBe("trusted-types default")
+  })
+
   it("never permits unsafe-eval", () => {
     for (const options of [LOCAL, PROD]) {
       expect(buildCsp("n", options)).not.toContain("'unsafe-eval'")
@@ -85,9 +91,14 @@ describe("SECURITY_HEADERS", () => {
     expect(SECURITY_HEADERS["X-Frame-Options"]).toBe("DENY")
   })
 
+  it("isolates the window from other sites", () => {
+    expect(SECURITY_HEADERS["Cross-Origin-Opener-Policy"]).toBe("same-origin")
+  })
+
   it("sets a two-year HSTS max-age including subdomains", () => {
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).toContain("max-age=63072000")
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).toContain("includeSubDomains")
+    expect(SECURITY_HEADERS["Strict-Transport-Security"]).not.toContain("preload")
   })
 
   it("blocks MIME sniffing", () => {
