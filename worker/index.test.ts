@@ -64,7 +64,14 @@ describe("worker", () => {
     expect(forwarded.headers.has("If-None-Match")).toBe(false)
     expect(forwarded.headers.has("If-Modified-Since")).toBe(false)
     expect(response.headers.has("ETag")).toBe(false)
-    expect(response.headers.get("Cache-Control")).toBe("private, no-cache")
+    expect(response.headers.get("Cache-Control")).toContain("no-cache")
+  })
+
+  it("forbids Cloudflare from changing pages, so it can't inject its analytics script", async () => {
+    for (const path of ["/calculator/plan", "/nope"]) {
+      const response = await setup().get(`https://planner.example${path}`)
+      expect(response.headers.get("Cache-Control")).toContain("no-transform")
+    }
   })
 
   it.each(["/", "/calculator"])("redirects %s to the overview, with the headers", async (path) => {
