@@ -3,7 +3,7 @@
 import { useEffect, useCallback, useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { z } from "@/lib/utils/zod"
 import { motion, useReducedMotion } from "motion/react"
 import Link from "next/link"
 import { NumberField } from "@/components/ui/number-field"

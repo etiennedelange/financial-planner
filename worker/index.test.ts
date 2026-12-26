@@ -1,3 +1,5 @@
+// @vitest-environment node
+// A browser environment drops Accept-Encoding, which the worker reads.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import worker from "./index"
 
@@ -74,6 +76,30 @@ describe("worker", () => {
     }
   })
 
+  // The runtime compresses the body to match this header; Cloudflare won't, given no-transform.
+  it.each([
+    ["gzip, deflate, br, zstd", "br"],
+    ["gzip, deflate", "gzip"],
+    ["br;q=0, gzip;q=0.5", "gzip"],
+    ["identity", null],
+    ["", null],
+  ])("compresses pages for a browser that accepts %j with %s", async (accept, encoding) => {
+    const response = await setup().get("https://planner.example/print", {
+      "Accept-Encoding": accept,
+    })
+    expect(response.headers.get("Content-Encoding")).toBe(encoding)
+    expect(response.headers.get("Vary")).toBe("Accept-Encoding")
+  })
+
+  it("trusts the browser's own Accept-Encoding over the one Cloudflare rewrote", async () => {
+    const request = new Request("https://planner.example/print", {
+      headers: { "Accept-Encoding": "gzip, br" },
+    })
+    Object.defineProperty(request, "cf", { value: { clientAcceptEncoding: "gzip" } })
+    const response = await worker.fetch(request, { ASSETS: { fetch: async () => page() } })
+    expect(response.headers.get("Content-Encoding")).toBe("gzip")
+  })
+
   it.each(["/", "/calculator"])("redirects %s to the overview, with the headers", async (path) => {
     const { assets, get } = setup()
     const response = await get(`https://planner.example${path}`)
@@ -96,6 +122,7 @@ describe("worker", () => {
       () => new Response("x", { headers: { "Content-Type": "text/plain", ETag: '"f"' } }),
     ).get("https://planner.example/file")
     expect(response.headers.get("ETag")).toBe('"f"')
+    expect(response.headers.has("Content-Encoding")).toBe(false)
     expect(rewrites).toEqual([])
   })
 

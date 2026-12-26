@@ -98,7 +98,8 @@ Cloudflare Worker `financial-planner` (`wrangler.jsonc`). `next dev` sends no CS
 `npm run build && npm run start` to check anything the CSP could block. Plans are saved per web
 address, so changing the domain hides every visitor's saved plan. Pushes to `main` deploy to
 https://planner.etiennecodes.dev (Workers Builds). Keep `no-transform` on pages: without it
-Cloudflare injects its Web Analytics script.
+Cloudflare injects its Web Analytics script. It also stops Cloudflare compressing pages, so the
+Worker sets `Content-Encoding` itself.
 
 ## App Structure (post-redesign)
 
@@ -208,6 +209,8 @@ Design rules:
   handlers, `cacheComponents`): the build is a static export (`output: "export"`) on
   Cloudflare. Security headers belong in `worker/index.ts` (pages) and `public/_headers`
   (files). See `docs/history/2026-12-26-cloudflare-hosting.md`
+- ❌ Don't import from `"zod"` — import `z` from `@/lib/utils/zod`, which turns off the code
+  generation our CSP blocks. `lib/utils/zod.test.ts` enforces this
 - ❌ Don't set `prefetch` on `<Link>`: in a static export Next 16.4 fetches the page instead of
   its `.txt` data and every navigation hangs. The default already prefetches whole pages;
   `components/layout/link-prefetch.test.ts` enforces this
