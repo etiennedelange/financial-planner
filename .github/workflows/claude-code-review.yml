@@ -1,0 +1,47 @@
+name: Claude Code Review
+
+# Claude reviews each pull request and posts inline comments. It signs in to the Claude API with
+# Workload Identity Federation: GitHub's identity token for the job is exchanged for a short-lived
+# one, so there is no API key to store. The IDs below are identifiers, not secrets.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+# Each push to a PR starts a fresh review; only the latest commit matters.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  claude-review:
+    # GitHub gives fork and Dependabot PRs no identity token, so the action would fail there.
+    # Drafts wait until they're marked ready.
+    if: |
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      id-token: write # for the Claude API and the Claude GitHub App, which posts the comments
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          anthropic_federation_rule_id: fdrl_016hXRBFfFYBUgQit7EsQvVe
+          anthropic_organization_id: dc9ec5f9-3de2-4ca8-9c51-5441789c8f34
+          anthropic_service_account_id: svac_0133bh3nHaPywnukicJqjwsG
+          anthropic_workspace_id: wrkspc_01Mwd5ngaUCdJ37JwtWWZtk9
+          plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
+          plugins: "code-review@claude-code-plugins"
+          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+          claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
