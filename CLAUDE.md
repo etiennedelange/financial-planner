@@ -96,7 +96,9 @@ describe('functionName', () => {
 
 Cloudflare Worker `financial-planner` (`wrangler.jsonc`). `next dev` sends no CSP: use
 `npm run build && npm run start` to check anything the CSP could block. Plans are saved per web
-address, so changing the domain hides every visitor's saved plan.
+address, so changing the domain hides every visitor's saved plan. Pushes to `main` deploy to
+https://planner.etiennecodes.dev (Workers Builds). Keep `no-transform` on pages: without it
+Cloudflare injects its Web Analytics script.
 
 ## App Structure (post-redesign)
 

@@ -46,7 +46,9 @@ const worker = {
     if (!page.headers.get("Content-Type")?.startsWith("text/html")) return page
 
     page.headers.delete("ETag")
-    page.headers.set("Cache-Control", "private, no-cache")
+    // no-transform stops Cloudflare injecting its Web Analytics script, which is on for the
+    // whole etiennecodes.dev zone. This app promises no analytics and no outbound requests.
+    page.headers.set("Cache-Control", "private, no-cache, no-transform")
     // Every script in the page came from our own build, so each may carry the nonce.
     const addNonce = {
       element: (element: RewriterElement) => void element.setAttribute("nonce", nonce),

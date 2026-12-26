@@ -49,4 +49,15 @@ visitors must download a backup there (Settings) and import it on the new one.
   to other hosts, navigation takes 40-85 ms, Monte Carlo runs under the CSP, reload, back/forward
   and the offline page work.
 - E2E journeys 1-3 pass. Journeys 4-7 fail the same way on `main` before this change.
-- Not yet deployed.
+
+## Live
+
+The Worker, its GitHub build trigger (`main`, `pnpm run build`, `npx wrangler deploy`) and
+`planner.etiennecodes.dev` were set up on 2026-12-26. The same browser checks passed on the live
+site, except for one finding the local runtime can't show: Cloudflare Web Analytics is on for the
+whole `etiennecodes.dev` zone, and Cloudflare injected its script into every page, with our own
+CSP nonce, so the CSP did not stop it. Pages now send `Cache-Control: no-transform`, Cloudflare's
+documented opt-out. The zone setting is untouched because other sites share it.
+
+`503` answers to page prefetches are Cloudflare's Speed Brain declining to prefetch pages that run
+a Worker. They are harmless: navigation uses the exported data files.
