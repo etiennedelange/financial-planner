@@ -1,6 +1,7 @@
 # Documentation Update Log
 
 ## 2026-12-26
+* **Update**: [Hosting moves to Cloudflare](history/2026-12-26-cloudflare-hosting.md) - The app builds to static files, and a small Worker adds the CSP nonce and security headers.
 * **Update**: [Cost of delay escalates while waiting; legacy goal removed](history/2026-12-26-cost-of-delay-escalation-legacy-goal-removed.md) - Delayed savers now start at the contribution they would have reached by then, and the unused legacy goal field is gone from the app and stored plans.
 
 ## 2026-12-25

@@ -1,7 +1,14 @@
 import { ImageResponse } from "next/og"
 
-export const size = { width: 1200, height: 630 }
-export const contentType = "image/png"
+const size = { width: 1200, height: 630 }
+
+// The build is static files, and the host picks the content type from the extension, so the
+// image needs an id ending in .png (without one the file is just "opengraph-image").
+export const dynamic = "force-static"
+
+export function generateImageMetadata() {
+  return [{ id: "card.png", size, contentType: "image/png", alt: "SA Financial Planner" }]
+}
 
 const FONT_SIZE_TITLE = 56
 const FONT_SIZE_SUB = 28

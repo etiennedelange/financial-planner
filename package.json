@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "wrangler dev --port 3000",
+    "deploy": "wrangler deploy",
     "lint": "vp lint",
     "check": "vp check",
     "typecheck": "tsc --noEmit",
