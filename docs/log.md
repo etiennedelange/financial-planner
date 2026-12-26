@@ -1,6 +1,7 @@
 # Documentation Update Log
 
 ## 2026-12-26
+* **Update**: [Claude reviews pull requests](history/2026-12-26-claude-code-review-action.md) - A GitHub Action has Claude review each pull request, signing in with Workload Identity Federation instead of a stored API key.
 * **Update**: [Trusted Types and window isolation](history/2026-12-26-trusted-types-coop.md) - The CSP refuses strings as code except through one small policy, pages send COOP `same-origin`, and HSTS `preload` is gone because the owner declined it.
 * **Update**: [Compressed pages, no CSP violation](history/2026-12-26-page-compression-csp-violation.md) - The Worker compresses pages itself, because `no-transform` stops Cloudflare doing it, and Zod no longer trips the CSP on every page.
 * **Update**: [Hosting moves to Cloudflare](history/2026-12-26-cloudflare-hosting.md) - The app builds to static files, and a small Worker adds the CSP nonce and security headers.
