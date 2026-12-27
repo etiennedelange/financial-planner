@@ -25,4 +25,5 @@
   // it later hides every visitor's saved plan until they import a backup.
   "routes": [{ "pattern": "planner.etiennecodes.dev", "custom_domain": true }],
   "workers_dev": false,
+  "observability": { "enabled": true, "traces": { "enabled": true } },
 }
