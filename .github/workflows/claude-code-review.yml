@@ -1,57 +1,18 @@
 name: Claude Code Review
 
-# Claude reviews each pull request and posts inline comments. It signs in to the Claude API with
-# Workload Identity Federation: GitHub's identity token for the job is exchanged for a short-lived
-# one, so there is no API key to store. The IDs below are identifiers, not secrets.
+# Claude reviews each pull request once, when it's opened or marked ready. For another review, switch
+# the PR to draft and back. The model, prompt and sign-in are in the shared workflow.
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
-
-# Each push to a PR starts a fresh review; only the latest commit matters.
-concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+    types: [opened, ready_for_review]
 
 permissions: {}
 
 jobs:
-  claude-review:
-    # GitHub gives fork and Dependabot PRs no identity token, so the action would fail there.
-    # Drafts wait until they're marked ready.
-    if: |
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      !github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  review:
     permissions:
       contents: read
       pull-requests: read
       issues: read
-      id-token: write # for the Claude API and the Claude GitHub App, which posts the comments
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        with:
-          anthropic_federation_rule_id: fdrl_016hXRBFfFYBUgQit7EsQvVe
-          anthropic_organization_id: dc9ec5f9-3de2-4ca8-9c51-5441789c8f34
-          anthropic_service_account_id: svac_0133bh3nHaPywnukicJqjwsG
-          anthropic_workspace_id: wrkspc_01Mwd5ngaUCdJ37JwtWWZtk9
-          prompt: |
-            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
-            Read the change with `gh pr diff`, and open the surrounding code where you need it.
-            Follow CLAUDE.md if there is one.
-
-            Report only problems you are confident about: bugs, security issues and clear breaches
-            of CLAUDE.md. Skip style and anything a linter would catch. Post each one as an inline
-            comment that says what goes wrong and how to fix it. If you find nothing, post one
-            short comment on the pull request saying so. Don't change any files.
-          # One agent only: no plugins, and no sub-agents.
-          claude_args: |
-            --model claude-opus-5-6
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"
-            --disallowedTools "Task,Agent"
+      id-token: write
+    uses: etiennedelange/workflows/.github/workflows/claude-review.yml@main # zizmor: ignore[unpinned-uses] my own repo, so changes reach every repo at once
