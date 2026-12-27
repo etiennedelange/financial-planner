@@ -37,10 +37,10 @@ overrides:
 # Coverage and UI must match the bundled Vitest exactly.
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.5.1
-  vitest: 5.1.0
-  vite-plus: 1.5.1
-  "@vitest/coverage-v8": 5.1.0
-  "@vitest/ui": 5.1.0
+  vitest: 5.1.2
+  vite-plus: 1.11.1
+  "@vitest/coverage-v8": 5.1.2
+  "@vitest/ui": 5.1.2
 
 peerDependencyRules:
   allowAny:
