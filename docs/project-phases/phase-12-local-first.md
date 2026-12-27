@@ -27,6 +27,7 @@ Full write-up: [2026-11-14-remove-accounts-local-first](../history/2026-11-14-re
 - [x] `no-outbound-requests` test guards the promise; verified in Chromium against the production build
 - [x] PR #46 review hardening: a throwing `localStorage` no longer blanks the page, `unsafe-eval` is development-only, and storage-health failures are tracked per key ([history](../history/2026-11-14-pr46-review-fixes.md))
 - [x] Static export on Cloudflare Workers instead of a Vercel server; `proxy.ts` replaced by `worker/index.ts` ([history](../history/2026-12-26-cloudflare-hosting.md))
+- [x] Dependency advisories cleared, including critical ones in pnpm and Vite+ ([history](../history/2026-12-27-dependency-security-advisories.md))
 
 ## Pending / follow-ups
 

@@ -1,5 +1,8 @@
 # Documentation Update Log
 
+## 2026-12-27
+* **Update**: [Dependency security advisories cleared](history/2026-12-27-dependency-security-advisories.md) - pnpm 12.31 and Vite+ 1.5.1 fix critical advisories, and a temporary override moves shadscan's cross-spawn to a fixed version.
+
 ## 2026-12-26
 * **Update**: [Claude reviews pull requests](history/2026-12-26-claude-code-review-action.md) - A GitHub Action has Claude review each pull request, signing in with Workload Identity Federation instead of a stored API key.
 * **Update**: [Trusted Types and window isolation](history/2026-12-26-trusted-types-coop.md) - The CSP refuses strings as code except through one small policy, pages send COOP `same-origin`, and HSTS `preload` is gone because the owner declined it.
