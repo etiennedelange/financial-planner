@@ -1,5 +1,8 @@
 # Documentation Update Log
 
+## 2026-12-28
+* **Update**: [Claude reviews are opt-in](history/2026-12-28-claude-reviews-opt-in.md) - Claude reviews a pull request only when the `claude-review` label is added, and uses Sonnet 5.6 instead of Opus 5.6.
+
 ## 2026-12-27
 * **Update**: [Dependency security advisories cleared](history/2026-12-27-dependency-security-advisories.md) - pnpm 12.31 and Vite+ 1.5.1 fix critical advisories, and a temporary override moves shadscan's cross-spawn to a fixed version.
 
