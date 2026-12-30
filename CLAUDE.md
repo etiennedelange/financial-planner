@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-## ⚠️ Critical Rules
+## Rules
 
-1. **ALL calculation code changes MUST include unit tests. No exceptions.**
+1. **Every calculation code change includes unit tests.** People plan their retirement on these numbers, and a wrong one looks as plausible as a right one.
 2. **After every meaningful change, update phase docs without being asked.**
 
 ---

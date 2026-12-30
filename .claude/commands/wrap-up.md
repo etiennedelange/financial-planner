@@ -18,10 +18,6 @@ End the session by updating all project documentation and memory to reflect work
 
 3. **Update history and log** — if significant calculation or architecture changes were made, create a new `docs/history/YYYY-MM-DD-<short-description>.md` file (with `title`, `description`, `date` frontmatter — see `docs/README.md`) summarising what changed and why, and add a one-line entry at the top of `docs/log.md`. Then run `pnpm docs:check`.
 
-4. **Update memory** — review each memory file and update stale entries:
-   - `memory/project-phase-status.md` — current phase completion state
-   - `memory/project-calculation-architecture.md` — any new patterns or bugs discovered
-   - Add new memory files for any new user feedback or project decisions
-   - Update `memory/MEMORY.md` index if new files were added
+4. **Update memory** — if this session has memory, correct entries that this session's work made stale and save new user feedback or project decisions. Leave out what `docs/` already records, such as phase status.
 
 5. **Confirm** — summarise in one sentence what was updated and confirm the session is wrapped up.

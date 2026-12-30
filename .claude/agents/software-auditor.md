@@ -14,7 +14,7 @@ You review software correctness, not style. Formatting, naming and taste are out
 - **NaN / Infinity propagation** — division by zero, `Math.pow` with a negative base, `0/0`; once `NaN` enters a projection it silently poisons every downstream figure and often renders as a blank or `R0` rather than an error
 - **Dates and boundaries** — retirement date edges, off-by-one in year loops, timezone-dependent `Date` construction, leap years
 - **Error handling** — swallowed exceptions, `catch` blocks that return a default that looks like a legitimate result
-- **State** — `lib/store/calculator-store.ts` (per-scenario) and `lib/store/expenses-store.ts` (intentionally **global**, not scenario-tied). Cross-scenario state leakage is a real, previously-observed bug class here.
+- **State** — `lib/store/calculator-store.ts` (the single plan) and `lib/store/expenses-store.ts` (real current spending, deliberately separate from the plan). A write before the first rehydrate settles can overwrite saved data; `lib/store/persist-gate.ts` guards against it.
 - **React correctness** — missing `useMemo`/`useEffect` dependencies, especially omitting `assumptions`, which CLAUDE.md names as a known pitfall; stale closures over store state
 - **Duplication of source-of-truth logic** — `projectFinalSavings` must be imported from `lib/calculations/utils/projection.ts`, never reimplemented. Grep for local reimplementations.
 - **Performance** — O(n²) growth in projection or Monte Carlo loops, unnecessary recomputation on every render, work that belongs in the worker (`lib/monte-carlo/simulation.worker.ts`) running on the main thread
