@@ -31,7 +31,7 @@ npx vitest run 2>&1 | tail -5               # the real test count and pass state
 grep -rn "claim" lib/ --include=*.ts        # is the described behaviour still there?
 ```
 
-Known drift pattern to check every run: CLAUDE.md's "Common Pitfalls" section carries a warning that `calculator-store.ts` and `expenses-store.ts` have **zero tests**. Verify against `ls lib/store/` — if test files now exist, that warning is stale and must be corrected. Treat every similar "known gap" claim the same way.
+"Known gap" claims go stale most often (for example, "this file has zero tests"). Check each one against the repo, and correct it if the gap has closed.
 
 Also reconcile the design-system section of CLAUDE.md against `components/ui/page-card.tsx` and `components/ui/section-label.tsx`. If CLAUDE.md describes styling the components don't actually render, the components are authoritative and CLAUDE.md is wrong.
 

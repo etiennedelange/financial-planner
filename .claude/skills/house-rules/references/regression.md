@@ -150,13 +150,9 @@ via `syncFromDb`; signed-out reloads lost the plan permanently.
 first rehydrate settles. Writes must go through `createGatedPersistStorage`
 (`lib/store/persist-gate.ts`).
 
-**Check:** new bootstrap, auth-listener, or hydration ordering. One serialized XState
-coordinator owns hydration (once per guest/user scope, never concurrent), verified auth, MFA
-gating, claim, and sync. The auth listener is a **pure event forwarder** — logic added there
-is a finding.
-
-**Check:** scenario state added to `expenses-store.ts`. It is global by design and must not
-become scenario-tied.
+**Check:** new hydration calls. `components/local-data-provider.tsx` is the only place that calls
+`rehydrate()`; layouts and pages wait for `isLoaded`. (Supabase, auth and the XState coordinator
+in the incident above were removed on 2026-11-14.)
 
 ---
 

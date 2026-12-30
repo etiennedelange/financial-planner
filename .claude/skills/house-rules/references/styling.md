@@ -135,5 +135,5 @@ across modes; only lightness and saturation shift (34% light → 55% dark) for c
 A value tuned by eye against one background is usually wrong against the other.
 
 Cannot be verified by reading alone. If the change is visual and non-trivial, say in the
-report that both modes need a browser check rather than asserting it is fine — the project
-has a `run-retirement-calculator` skill and Playwright/Chrome DevTools MCP available.
+report that both modes need a browser check rather than asserting it is fine — run
+the app with `npm run dev` and look at both.

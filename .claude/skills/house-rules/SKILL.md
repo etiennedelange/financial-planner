@@ -56,7 +56,7 @@ reading all four on a CSS-only change wastes context and produces off-lane noise
 |---|---|
 | `lib/calculations/`, `lib/monte-carlo/`, `lib/constants/`, `lib/store/`, any `*.test.ts` | `references/regression.md` |
 | `components/`, `app/**/*.tsx`, `app/globals.css` | `references/styling.md` |
-| `lib/security/`, `proxy.ts`, `lib/store/`, `lib/utils/plan-io.ts`, `lib/ai/`, `components/ai/`, `package.json` | `references/security.md` |
+| `lib/security/`, `worker/`, `public/_headers`, `wrangler.jsonc`, `lib/store/`, `lib/utils/plan-io.ts`, `lib/ai/`, `components/ai/`, `package.json` | `references/security.md` |
 | Anything at all | `references/best-practices.md` |
 
 `references/best-practices.md` always applies — it carries the testing bar, the

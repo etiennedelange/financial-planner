@@ -32,7 +32,7 @@ describe('functionName', () => {
 
 ## Required coverage
 
-**Both compounding methods.** Every calculation touching returns must be tested under `assumptions.compoundingMethod` of both nominal and compound. This is a hard requirement, not a nice-to-have.
+**Both compounding methods.** Every calculation touching returns must be tested under `assumptions.compoundingMethod` of both nominal and compound. The Insights tab once ignored the compounding setting because it always used the nominal rate.
 
 **Mandatory edge cases** — R0 contributions, 0% escalation, zero balance, negative years.
 

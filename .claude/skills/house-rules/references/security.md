@@ -1,6 +1,6 @@
 # Security Checklist
 
-Read when the diff touches `lib/security/`, `proxy.ts`, `lib/store/` persistence code,
+Read when the diff touches `lib/security/`, `worker/`, `public/_headers`, `wrangler.jsonc`, `lib/store/` persistence code,
 `lib/utils/plan-io.ts`, `lib/ai/`, `components/ai/`, or `package.json` / `pnpm-lock.yaml`.
 
 The app has **no accounts, no server-side secrets, no analytics and makes no outbound requests**
@@ -30,8 +30,9 @@ URLs with no query string; the user pastes the copied prompt.
 
 ## SEC2 — CSP and the nonce
 
-**Check:** the nonce is still minted per request in `lib/security/apply-headers.ts` and
-`app/layout.tsx` still reads `x-nonce`. Do not move to a static export — it loses the nonce CSP.
+**Check:** the nonce is still minted per request in `worker/index.ts`, which adds it to every
+script tag and to the CSP header. The pages are a static export, so nothing in `app/` can mint a
+nonce: every HTML page must keep passing through the Worker (`run_worker_first` in `wrangler.jsonc`).
 
 ## SEC3 — Untrusted data entering the stores
 
