@@ -38,8 +38,7 @@ description: "Post-MVP enhancement ideas, split into completed and still pending
 - **Monte Carlo contribution allocation optimizer** — find optimal split across TFSA/RA/discretionary for target success rate
 
 ### Lower Priority
-- **Estate planning** — model estate duty, executor fees, bequest goals
-- **Legacy goals** — target end-of-plan balance for inheritance
+- **Estate planning** — model estate duty, executor fees
 
 ### E2E journeys (identified 2026-11-14)
 

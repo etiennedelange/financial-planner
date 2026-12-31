@@ -18,14 +18,17 @@ import {
 } from "@/components/ui/select"
 import { useCalculatorStore } from "@/lib/store/calculator-store"
 import { formatCurrency } from "@/lib/utils/currency"
+import { SA_DEFAULTS_DISPLAY } from "@/lib/constants/defaults"
 import { MAX_MONETARY_AMOUNT } from "@/lib/constants/limits"
+import { MEDICAL_AID_CREDITS_CONFIG as credits } from "@/lib/constants/tax-year.config"
 import { useShallow } from "zustand/react/shallow"
 import { DRAWDOWN_STRATEGY_LABELS } from "@/types"
 import type { DrawdownStrategy } from "@/types"
 import { InfoTooltip } from "@/components/ui/info-tooltip"
 
 interface DrawdownStrategyFormProps {
-  portfolioAtRetirement?: number
+  /** Pension, RA and preservation money at retirement: all a lump sum can come from */
+  commutableBalance?: number
   displayMode?: "nominal" | "real"
 }
 
@@ -44,7 +47,7 @@ function useSyncedState<T>(source: T): [T, Dispatch<SetStateAction<T>>] {
 }
 
 export function DrawdownStrategyForm({
-  portfolioAtRetirement,
+  commutableBalance,
   displayMode = "nominal",
 }: DrawdownStrategyFormProps) {
   const { drawdownConfig, setDrawdownConfig, personalInfo, inflationRate } = useCalculatorStore(
@@ -152,9 +155,9 @@ export function DrawdownStrategyForm({
             <div className="text-right">
               <span className="text-sm font-medium">{localLumpSum.toFixed(0)}%</span>
               <AnimatePresence initial={false}>
-                {portfolioAtRetirement != null && localLumpSum > 0 && (
+                {commutableBalance != null && commutableBalance > 0 && localLumpSum > 0 && (
                   <motion.span
-                    key={`lump-${portfolioAtRetirement * (localLumpSum / 100)}`}
+                    key={`lump-${commutableBalance * (localLumpSum / 100)}`}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -163,7 +166,7 @@ export function DrawdownStrategyForm({
                   >
                     ≈{" "}
                     <AnimatedValue
-                      value={portfolioAtRetirement * (localLumpSum / 100)}
+                      value={commutableBalance * (localLumpSum / 100)}
                       format={(val: number) =>
                         formatCurrency(val, displayMode, yearsToRetirement, inflationRate)
                       }
@@ -310,7 +313,7 @@ export function DrawdownStrategyForm({
           <NumberField
             id="monthlyMedicalAid"
             label="Medical aid"
-            tooltip="Enter your current monthly medical aid contribution in today's Rands. The projection escalates this with inflation each year. It reduces net retirement income but generates an s6A tax credit (R364/month for principal member + first dependant, R246/month per additional dependant) that directly reduces income tax."
+            tooltip={`Enter your current monthly medical aid contribution in today's Rands. The projection escalates this with medical inflation (${SA_DEFAULTS_DISPLAY.medicalInflation}% a year). It reduces net retirement income but generates an s6A tax credit (R${credits.primaryMemberMonthly}/month for the principal member, R${credits.firstDependantMonthly} for the first dependant, R${credits.additionalDependantMonthly} for each further dependant) that directly reduces income tax.`}
             prefix="R"
             suffix="/ month"
             width="money"
@@ -328,7 +331,7 @@ export function DrawdownStrategyForm({
           <NumberField
             id="medicalAidDependants"
             label="Dependants"
-            tooltip="Number of additional beneficiaries on your medical aid (excluding yourself). Each additional dependant adds a s6A credit of R364/month (first) or R246/month (subsequent) to reduce your tax."
+            tooltip={`Number of additional beneficiaries on your medical aid (excluding yourself). Each adds an s6A credit of R${credits.firstDependantMonthly}/month (first) or R${credits.additionalDependantMonthly}/month (subsequent) to reduce your tax.`}
             stepper
             min={0}
             max={10}
@@ -341,7 +344,9 @@ export function DrawdownStrategyForm({
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Tax credits: R364/month (member), R364 (1st dependant), R246 each thereafter.
+          Tax credits: R{credits.primaryMemberMonthly}/month (member), R
+          {credits.firstDependantMonthly} (1st dependant), R{credits.additionalDependantMonthly}{" "}
+          each thereafter.
         </p>
       </div>
     </PageCard>

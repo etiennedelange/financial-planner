@@ -338,7 +338,6 @@ interface PersonalInfo {
 interface RetirementGoals {
   desiredMonthlyIncome: number  // today's Rands
   inflationRate: number         // annual %
-  legacyAmount: number          // desired inheritance
 }
 
 type CompoundingMethod = 'nominal' | 'compound'
@@ -1251,13 +1250,15 @@ function calculateCostOfDelay(params) {
     escalation, netReturn, compoundingMethod
   )
 
-  // During delay: savings grow but NO new contributions (simple annual compounding)
-  const savingsAfterDelay = (n) => currentSavings × Math.pow(1 + netReturn, n)
+  // During delay: savings grow but NO new contributions
+  const savingsAfterDelay = (n) => projectFinalSavings(
+    currentSavings, 0, Math.min(n, yearsToRetirement), 0, netReturn, compoundingMethod
+  )
 
-  // After delay: resume contributions for remaining years
+  // After delay: contributions start at the amount they would have escalated to by then
   const nestEgg = (delayYears) => projectFinalSavings(
     savingsAfterDelay(delayYears),
-    monthlyContribution,
+    monthlyContribution × (1 + escalation)^Math.min(delayYears, yearsToRetirement),
     Math.max(0, yearsToRetirement - delayYears),
     escalation, netReturn, compoundingMethod
   )
@@ -1277,7 +1278,7 @@ function calculateCostOfDelay(params) {
 }
 ```
 
-**Note:** The idle period uses annual compounding (`balance × (1 + netReturn)^n`), not monthly.
+**Note:** The idle period uses the same monthly compounding as the rest of the engine. Because contributions keep escalating during the wait, the cost of delay equals the final value of the contributions missed.
 
 ---
 

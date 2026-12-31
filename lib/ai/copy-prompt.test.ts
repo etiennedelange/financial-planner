@@ -13,7 +13,7 @@ const payload: PlanNarrativePayload = {
     },
   ],
   personalInfo: { currentAge: 38, retirementAge: 65, lifeExpectancy: 90, annualIncome: 750_000 },
-  retirementGoals: { desiredMonthlyIncome: 35_000, inflationRate: 5.5, legacyAmount: 0 },
+  retirementGoals: { desiredMonthlyIncome: 35_000, inflationRate: 5.5 },
   drawdownConfig: {
     strategy: "fixed_percentage",
     initialWithdrawalRate: 4,

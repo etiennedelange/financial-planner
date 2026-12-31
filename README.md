@@ -30,7 +30,8 @@ SA-specific tax treatment.
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · shadcn/ui ·
 Zustand (persisted to localStorage) ·
-Vite+ (Vitest, Oxlint, Oxfmt) · Playwright. Hosted on Vercel.
+Vite+ (Vitest, Oxlint, Oxfmt) · Playwright. Exported as static
+files and hosted on Cloudflare Workers.
 
 ## Project layout
 
@@ -42,6 +43,7 @@ lib/monte-carlo/         Monte Carlo simulation engine
 lib/constants/           Tax-year config (single source of truth)
 lib/store/               Zustand stores (plan, expenses) + local persistence
 lib/ai/                  Prompt builder for "Explain my plan" (copy a prompt)
+worker/                  Cloudflare Worker: security headers and CSP nonce for pages
 docs/                    Phase plans and dated change history
 ```
 

@@ -8,7 +8,6 @@ export interface PersonalInfo {
 export interface RetirementGoals {
   desiredMonthlyIncome: number // in today's Rands
   inflationRate: number // annual %
-  legacyAmount: number // desired inheritance
 }
 
 export type CompoundingMethod = "nominal" | "compound"

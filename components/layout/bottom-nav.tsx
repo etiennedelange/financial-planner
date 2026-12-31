@@ -53,7 +53,6 @@ function BottomNavItem({ item, active }: { item: (typeof NAV_ITEMS)[number]; act
     <Link
       {...controlProps}
       href={item.href}
-      prefetch
       className={cn(
         "relative flex flex-1 flex-col items-center justify-center gap-0.5 transition-colors active:bg-accent/40",
         active ? "text-primary" : "text-muted-foreground",

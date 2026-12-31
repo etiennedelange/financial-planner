@@ -28,6 +28,7 @@ interface SensitivityTornadoChartProps {
   retirementGoals: RetirementGoals
   drawdownConfig: DrawdownConfig
   assumptions: MarketAssumptions
+  displayMode: "nominal" | "real"
 }
 
 const chartConfig = {
@@ -40,6 +41,7 @@ export const SensitivityTornadoChart = memo(function SensitivityTornadoChart({
   retirementGoals,
   drawdownConfig,
   assumptions,
+  displayMode,
 }: SensitivityTornadoChartProps) {
   const bars = useMemo(
     () =>
@@ -49,8 +51,9 @@ export const SensitivityTornadoChart = memo(function SensitivityTornadoChart({
         retirementGoals,
         drawdownConfig,
         assumptions,
+        displayMode,
       }),
-    [accounts, personalInfo, retirementGoals, drawdownConfig, assumptions],
+    [accounts, personalInfo, retirementGoals, drawdownConfig, assumptions, displayMode],
   )
 
   // Flatten into one row per direction, signed value renders left/right of the baseline.
@@ -99,7 +102,8 @@ export const SensitivityTornadoChart = memo(function SensitivityTornadoChart({
       <div className="px-4 pt-4 pb-2 md:px-6 md:pt-6 md:pb-3 space-y-1">
         <SectionLabel>Sensitivity to Assumptions</SectionLabel>
         <p className="text-sm text-muted-foreground pl-3">
-          Change in projected nest egg from pulling each lever
+          {displayMode === "real" ? "Today's value" : "Future value"} · change in projected nest egg
+          from pulling each lever
         </p>
       </div>
       <CardContent className="w-full overflow-x-auto px-2 pb-2 pt-0 md:px-6 md:pb-6">

@@ -37,7 +37,7 @@ import { ACCOUNT_TYPE_LABELS, INVESTMENT_TYPES } from "@/types"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useEffect, useState } from "react"
 import { Controller, useForm, useFormState } from "react-hook-form"
-import { z } from "zod"
+import { z } from "@/lib/utils/zod"
 
 // ─── Schema ─────────────────────────────────────────────────────────────────
 

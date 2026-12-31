@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from "@/lib/utils/zod"
 import type {
   Account,
   AccountType,

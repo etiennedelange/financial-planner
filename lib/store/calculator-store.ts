@@ -1,6 +1,8 @@
 "use client"
 
 import { SA_DEFAULTS, SA_DEFAULTS_DISPLAY } from "@/lib/constants/defaults"
+import { SA_TAX_LIMITS } from "@/lib/constants/limits"
+import { DRAWDOWN_STRATEGY_LABELS } from "@/types"
 import type {
   Account,
   DrawdownConfig,
@@ -13,6 +15,7 @@ import { persist } from "zustand/middleware"
 import { createGatedPersistStorage } from "@/lib/store/persist-gate"
 import { clampMonetaryAmount } from "@/lib/utils/monetary"
 import { sanitizeAssumptionRate } from "@/lib/utils/assumption-rates"
+import { clampNumber, sanitizeAges } from "@/lib/utils/plan-ranges"
 
 export const CALCULATOR_STORAGE_KEY = "financial-planner-storage"
 
@@ -66,7 +69,6 @@ const defaultSettings = {
   retirementGoals: {
     desiredMonthlyIncome: 30000,
     inflationRate: SA_DEFAULTS_DISPLAY.inflation,
-    legacyAmount: 0,
   } as RetirementGoals,
   assumptions: {
     equityReturn: SA_DEFAULTS_DISPLAY.equityReturn,
@@ -105,6 +107,20 @@ type PlanShape = Pick<
 export function sanitizePlan<T extends Partial<PlanShape>>(s: T) {
   const defaults = defaultSettings.assumptions
   const assumptions = s.assumptions ?? defaults
+  const drawdownDefaults = defaultSettings.drawdownConfig
+  const drawdown = s.drawdownConfig
+  // The legacy goal was removed on 2026-12-26 (no calculation ever used it). Older saved
+  // plans and backups still carry it, so drop it here.
+  const { legacyAmount: _removed, ...currentGoals } = (s.retirementGoals ??
+    {}) as Partial<RetirementGoals> & { legacyAmount?: unknown }
+  // One inflation rate drives the whole plan; the form writes it to both places. A file
+  // where they differ would project at one rate and print at the other, so the goal's rate
+  // (the one the engine uses) wins.
+  const inflationRate = sanitizeAssumptionRate(
+    s.retirementGoals?.inflationRate ?? assumptions.inflationRate,
+    "inflationRate",
+    defaults.inflationRate,
+  )
   return {
     ...s,
     displayMode: s.displayMode === "real" ? ("real" as const) : ("nominal" as const),
@@ -117,28 +133,56 @@ export function sanitizePlan<T extends Partial<PlanShape>>(s: T) {
       ),
       bondReturn: sanitizeAssumptionRate(assumptions.bondReturn, "bondReturn", defaults.bondReturn),
       cashReturn: sanitizeAssumptionRate(assumptions.cashReturn, "cashReturn", defaults.cashReturn),
-      inflationRate: sanitizeAssumptionRate(
-        assumptions.inflationRate,
-        "inflationRate",
-        defaults.inflationRate,
-      ),
+      equityVolatility: clampNumber(assumptions.equityVolatility, 0, 40, defaults.equityVolatility),
+      bondVolatility: clampNumber(assumptions.bondVolatility, 0, 40, defaults.bondVolatility),
+      inflationRate,
+      compoundingMethod:
+        assumptions.compoundingMethod === "compound" ? ("compound" as const) : ("nominal" as const),
     },
     personalInfo: {
       ...s.personalInfo,
+      ...sanitizeAges(s.personalInfo ?? {}, defaultSettings.personalInfo),
       annualIncome: clampMonetaryAmount(s.personalInfo?.annualIncome ?? 0),
     },
     retirementGoals: {
-      ...s.retirementGoals,
-      inflationRate: sanitizeAssumptionRate(
-        s.retirementGoals?.inflationRate,
-        "inflationRate",
-        defaultSettings.retirementGoals.inflationRate,
-      ),
+      ...currentGoals,
+      inflationRate,
       desiredMonthlyIncome: clampMonetaryAmount(s.retirementGoals?.desiredMonthlyIncome ?? 0),
-      legacyAmount: clampMonetaryAmount(s.retirementGoals?.legacyAmount ?? 0),
     },
     drawdownConfig: {
-      ...s.drawdownConfig,
+      ...drawdown,
+      strategy:
+        drawdown?.strategy && Object.hasOwn(DRAWDOWN_STRATEGY_LABELS, drawdown.strategy)
+          ? drawdown.strategy
+          : drawdownDefaults.strategy,
+      initialWithdrawalRate: clampNumber(
+        drawdown?.initialWithdrawalRate,
+        2,
+        8,
+        drawdownDefaults.initialWithdrawalRate,
+      ),
+      lumpSumPercentage: clampNumber(
+        drawdown?.lumpSumPercentage,
+        0,
+        SA_TAX_LIMITS.maxLumpSumCommutationPercentage,
+        drawdownDefaults.lumpSumPercentage,
+      ),
+      medicalAidDependants:
+        drawdown?.medicalAidDependants == null
+          ? undefined
+          : Math.round(clampNumber(drawdown.medicalAidDependants, 0, 10, 0)),
+      upperGuardrail: clampNumber(
+        drawdown?.upperGuardrail,
+        5,
+        50,
+        drawdownDefaults.upperGuardrail!,
+      ),
+      lowerGuardrail: clampNumber(
+        drawdown?.lowerGuardrail,
+        5,
+        50,
+        drawdownDefaults.lowerGuardrail!,
+      ),
       minimumWithdrawal: clampMonetaryAmount(s.drawdownConfig?.minimumWithdrawal ?? 0),
       maximumWithdrawal: clampMonetaryAmount(s.drawdownConfig?.maximumWithdrawal ?? 0),
       monthlyMedicalAid:
@@ -150,6 +194,14 @@ export function sanitizePlan<T extends Partial<PlanShape>>(s: T) {
       ...a,
       currentBalance: clampMonetaryAmount(a.currentBalance ?? 0),
       monthlyContribution: clampMonetaryAmount(a.monthlyContribution ?? 0),
+      expectedReturn: clampNumber(a.expectedReturn, 0, 30, SA_DEFAULTS.defaultExpectedReturn),
+      annualFees: clampNumber(a.annualFees, 0, 5, SA_DEFAULTS.defaultAnnualFees),
+      contributionEscalation: clampNumber(
+        a.contributionEscalation,
+        0,
+        20,
+        SA_DEFAULTS.defaultContributionEscalation,
+      ),
       tfsaContributionsToDate:
         a.tfsaContributionsToDate == null
           ? undefined
@@ -211,10 +263,13 @@ export const useCalculatorStore = create<CalculatorState>()(
       name: CALCULATOR_STORAGE_KEY,
       storage,
       skipHydration: true,
+      // v5: ages, withdrawal settings and account rates are range-checked too. Backups
+      // imported before that could hold values that break the engines (see plan-ranges.ts);
+      // re-running the migration repairs any already saved.
       // v4: the scenario machinery is gone. A v3 payload still carries
       // `activeScenarioId`; zustand's default merge would resurrect it as a stray
       // key on the live state, so migrate drops it.
-      version: 4,
+      version: 5,
       // Sanitize monetary fields persisted before the input bounds fix (R1 trillion
       // cap): stale absurd values are clamped on rehydrate so they can neither break
       // layout nor poison calculations. Version 1 data predates the cap.

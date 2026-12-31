@@ -1,4 +1,5 @@
 import type { PersonalInfo, RetirementGoals, CompoundingMethod } from "@/types"
+import { escalate } from "./utils/money-time"
 import { projectFinalSavings } from "./utils/projection"
 
 interface CostOfDelayParams {
@@ -26,10 +27,6 @@ interface CostOfDelayResult {
 }
 
 /**
- * Calculate the cost of delaying retirement savings
- * Shows impact of waiting 1, 2, or 5 years to start saving
- */
-/**
  * Nest egg if saving is delayed by `delayYears`: existing savings grow
  * untouched (no contributions) for as much of the delay as actually fits
  * before retirement, then the remaining years (if any) accumulate normally.
@@ -37,6 +34,12 @@ interface CostOfDelayResult {
  * exact same monthly-compounding convention as the rest of the engine,
  * instead of a naive annual Math.pow that drifted from it under nominal
  * compounding.
+ *
+ * Contributions keep escalating during the wait: someone who starts in 5 years pays what
+ * they would have been paying by then, not today's amount. The cost of delay is therefore
+ * exactly the final value of the contributions missed. (Until 2026-12-26 contributions
+ * restarted at today's amount, which made every later contribution smaller too and
+ * overstated the cost.)
  */
 function nestEggAfterDelay(
   currentSavings: number,
@@ -62,7 +65,7 @@ function nestEggAfterDelay(
   const remainingYears = Math.max(0, yearsToRetirement - delayYears)
   return projectFinalSavings(
     savingsAfterDelay,
-    monthlyContribution,
+    escalate(monthlyContribution, effectiveDelay, contributionEscalation),
     remainingYears,
     contributionEscalation,
     netReturn,
@@ -70,6 +73,10 @@ function nestEggAfterDelay(
   )
 }
 
+/**
+ * Calculate the cost of delaying retirement savings
+ * Shows impact of waiting 1, 2, or 5 years to start saving
+ */
 export function calculateCostOfDelay(params: CostOfDelayParams): CostOfDelayResult {
   const {
     currentSavings,

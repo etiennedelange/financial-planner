@@ -70,7 +70,7 @@ export class StateManager {
         storageKey,
         JSON.stringify({
           state: { ...parsed.state, ...stateData },
-          version: 4,
+          version: 5,
         }),
       )
     }, state)

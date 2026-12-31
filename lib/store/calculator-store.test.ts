@@ -25,7 +25,7 @@ const mockAccount: Account = {
 
 const mockScenarioData = {
   personalInfo: { currentAge: 45, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
-  retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+  retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
   assumptions: {
     equityReturn: 10.5,
     bondReturn: 8,
@@ -174,6 +174,66 @@ describe("sanitizePlan (shared by migrate and backup import)", () => {
     expect(sanitizePlan(once)).toEqual(once)
   })
 
+  it("repairs settings the forms would reject", () => {
+    const clean = sanitizePlan({
+      ...mockScenarioData,
+      personalInfo: {
+        currentAge: 39.5,
+        retirementAge: 65,
+        lifeExpectancy: 1e9,
+        annualIncome: 600000,
+      },
+      drawdownConfig: {
+        ...mockScenarioData.drawdownConfig,
+        strategy: "yolo" as never,
+        initialWithdrawalRate: 0,
+        lumpSumPercentage: 90,
+        medicalAidDependants: 2.4,
+        upperGuardrail: null as never,
+      },
+      accounts: [
+        {
+          ...mockAccount,
+          expectedReturn: 900,
+          annualFees: -3,
+          contributionEscalation: null as never,
+        },
+      ],
+    })
+    expect(clean.personalInfo).toMatchObject({ currentAge: 40, lifeExpectancy: 120 })
+    expect(clean.drawdownConfig).toMatchObject({
+      strategy: "fixed_percentage",
+      initialWithdrawalRate: 2,
+      medicalAidDependants: 2,
+      upperGuardrail: 20,
+    })
+    expect(clean.drawdownConfig.lumpSumPercentage).toBeLessThan(34)
+    expect(clean.accounts[0]).toMatchObject({
+      expectedReturn: 30,
+      annualFees: 0,
+      contributionEscalation: 6,
+    })
+    expect(sanitizePlan(clean)).toEqual(clean)
+  })
+
+  it("uses one inflation rate: the goal's, which is the one the engine reads", () => {
+    const clean = sanitizePlan({
+      ...mockScenarioData,
+      assumptions: { ...mockScenarioData.assumptions, inflationRate: 9 },
+      retirementGoals: { ...mockScenarioData.retirementGoals, inflationRate: 4 },
+    })
+    expect(clean.assumptions.inflationRate).toBe(4)
+    expect(clean.retirementGoals.inflationRate).toBe(4)
+  })
+
+  it("drops the removed legacy goal from older plans and backups", () => {
+    const clean = sanitizePlan({
+      ...mockScenarioData,
+      retirementGoals: { ...mockScenarioData.retirementGoals, legacyAmount: 500_000 } as never,
+    })
+    expect(clean.retirementGoals).toEqual({ desiredMonthlyIncome: 30000, inflationRate: 5.5 })
+  })
+
   it("defaults an unknown display mode to nominal", () => {
     expect(sanitizePlan({ displayMode: "weird" as never }).displayMode).toBe("nominal")
     expect(sanitizePlan({ displayMode: "real" }).displayMode).toBe("real")
@@ -194,7 +254,7 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
           lifeExpectancy: 90,
           annualIncome: absurd,
         },
-        retirementGoals: { desiredMonthlyIncome: absurd, inflationRate: 5.5, legacyAmount: absurd },
+        retirementGoals: { desiredMonthlyIncome: absurd, inflationRate: 5.5 },
         drawdownConfig: {
           strategy: "fixed_percentage",
           initialWithdrawalRate: 4,
@@ -209,7 +269,6 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
 
     expect(migrated.personalInfo.annualIncome).toBe(1_000_000_000_000)
     expect(migrated.retirementGoals.desiredMonthlyIncome).toBe(1_000_000_000_000)
-    expect(migrated.retirementGoals.legacyAmount).toBe(1_000_000_000_000)
     expect(migrated.drawdownConfig.minimumWithdrawal).toBe(1_000_000_000_000)
     expect(migrated.drawdownConfig.maximumWithdrawal).toBe(1_000_000_000_000)
     expect(migrated.accounts[0].currentBalance).toBe(1_000_000_000_000)
@@ -225,7 +284,7 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
           lifeExpectancy: 90,
           annualIncome: 600000,
         },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
         drawdownConfig: {
           strategy: "fixed_percentage",
           initialWithdrawalRate: 4,
@@ -256,7 +315,6 @@ describe("persist migration v1 → v2 (monetary cap)", () => {
 
     expect(migrated.personalInfo.annualIncome).toBe(0)
     expect(migrated.retirementGoals.desiredMonthlyIncome).toBe(0)
-    expect(migrated.retirementGoals.legacyAmount).toBe(0)
     expect(migrated.drawdownConfig.minimumWithdrawal).toBe(0)
     expect(migrated.drawdownConfig.maximumWithdrawal).toBe(0)
     expect(migrated.drawdownConfig.monthlyMedicalAid).toBeUndefined()
@@ -293,7 +351,7 @@ describe("persist migration v2 → v3 (invalid Market Assumptions rates, issue #
           compoundingMethod: "compound",
           taxThresholdRelief: "none",
         },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: null, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: null },
       } as unknown,
       2,
     ) as CalculatorState
@@ -324,7 +382,7 @@ describe("persist migration v2 → v3 (invalid Market Assumptions rates, issue #
           inflationRate: 0,
           compoundingMethod: "nominal",
         },
-        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 0, legacyAmount: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 0 },
       } as unknown,
       2,
     ) as CalculatorState
@@ -369,8 +427,20 @@ describe("persist migration v3 → v4 (scenarios removed)", () => {
     expect((migrated.accounts as Account[])[0].name).toBe("My TFSA")
   })
 
-  it("persists at version 4 under the plain (un-scoped) storage key", () => {
-    expect(useCalculatorStore.persist.getOptions().version).toBe(4)
+  it("repairs a plan saved at v4 with a life expectancy that would hang the app", () => {
+    const migrated = migrate!(
+      {
+        ...mockScenarioData,
+        personalInfo: { ...mockScenarioData.personalInfo, lifeExpectancy: 1e9 },
+        accounts: [mockAccount],
+      } as unknown,
+      4,
+    ) as CalculatorState
+    expect(migrated.personalInfo.lifeExpectancy).toBe(120)
+  })
+
+  it("persists at version 5 under the plain (un-scoped) storage key", () => {
+    expect(useCalculatorStore.persist.getOptions().version).toBe(5)
     expect(useCalculatorStore.persist.getOptions().name).toBe(CALCULATOR_STORAGE_KEY)
     expect(CALCULATOR_STORAGE_KEY).toBe("financial-planner-storage")
   })
@@ -386,7 +456,7 @@ describe("persist write-gate (write-before-rehydrate clobber regression)", () =>
 
   const persistedSnapshot = {
     personalInfo: { currentAge: 45, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
-    retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5, legacyAmount: 0 },
+    retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
     assumptions: mockScenarioData.assumptions,
     drawdownConfig: { ...mockScenarioData.drawdownConfig, upperGuardrail: 20, lowerGuardrail: 20 },
     displayMode: "nominal",

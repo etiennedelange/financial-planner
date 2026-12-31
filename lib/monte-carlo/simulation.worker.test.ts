@@ -14,7 +14,7 @@ import { runMonteCarloSimulation } from "./simulation-engine"
 
 const plan = {
   personalInfo: { currentAge: 50, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600_000 },
-  retirementGoals: { desiredMonthlyIncome: 20_000, inflationRate: 5.5, legacyAmount: 0 },
+  retirementGoals: { desiredMonthlyIncome: 20_000, inflationRate: 5.5 },
   drawdownConfig: {
     strategy: "fixed_amount_inflation_adjusted" as const,
     initialWithdrawalRate: 4,

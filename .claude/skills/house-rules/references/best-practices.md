@@ -78,9 +78,8 @@ unnoticed for weeks because of exactly this.
 
 ## B4 — Architecture boundaries
 
-**Check:** `expenses-store.ts` is **global**, not scenario-tied — it reflects real current
-spending. `calculator-store.ts` is per-scenario. A diff that moves expense state into a
-scenario inverts a deliberate design decision.
+**Check:** `expenses-store.ts` reflects real current spending and `calculator-store.ts` holds the
+single plan. A diff that merges expense state into the plan inverts a deliberate design decision.
 
 **Check:** calculations respect `assumptions.compoundingMethod` — see R3 in `regression.md`.
 
@@ -91,7 +90,7 @@ scenario inverts a deliberate design decision.
 is a finding even when the number is right — it will be wrong next tax year, and nobody will
 know where to look.
 
-**Check:** routes live under `app/calculator/{overview,plan,projections,settings,accounts,expenses,charts}/page.tsx`
+**Check:** routes live under `app/calculator/{overview,plan,projections,risk,settings,accounts,expenses,charts}/page.tsx`
 with the fixed sidebar + sticky top bar shell.
 
 ---

@@ -651,6 +651,23 @@ export function selectShortfallAmount(
   return portfolioDepletionAge === null ? 0 : rawIncomeGap
 }
 
+/**
+ * What a lump sum can be taken from: the pension, RA and preservation balances at
+ * retirement, before any commutation. TFSA and discretionary money is not commuted, so it
+ * must not count towards a lump-sum preview.
+ */
+export function selectCommutableBalanceAtRetirement(
+  projection: Pick<ProjectionResult, "accountBalancesAtRetirement" | "lumpSumCommutation">,
+  accounts: Account[],
+): number {
+  // The per-account balances are recorded after the lump sum came off, so add it back
+  return accounts.reduce(
+    (sum, acc) =>
+      isPensionType(acc.type) ? sum + (projection.accountBalancesAtRetirement[acc.id] ?? 0) : sum,
+    projection.lumpSumCommutation.lumpSumAmount,
+  )
+}
+
 export function calculateProjection(
   accounts: Account[],
   personalInfo: PersonalInfo,

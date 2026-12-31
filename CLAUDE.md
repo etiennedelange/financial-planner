@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-## ⚠️ Critical Rules
+## Rules
 
-1. **ALL calculation code changes MUST include unit tests. No exceptions.**
+1. **Every calculation code change includes unit tests.** People plan their retirement on these numbers, and a wrong one looks as plausible as a right one.
 2. **After every meaningful change, update phase docs without being asked.**
 
 ---
@@ -15,7 +15,8 @@ SA retirement planning calculator — Monte Carlo simulations, multi-account por
 
 ```bash
 npm run dev              # port 3000
-npm run build            # production build
+npm run build            # production build: static files in out/
+npm run start            # serve out/ through the real Worker on port 3000 (wrangler dev; build first)
 npm run typecheck        # tsc --noEmit — REQUIRED: next build does NOT typecheck test files
 npm run check            # vp check: Oxfmt + Oxlint (type-aware, incl. money-time guard) + types
 npm run lint             # vp lint: Oxlint only — does NOT check formatting; use `check` before pushing
@@ -91,6 +92,15 @@ describe('functionName', () => {
 })
 ```
 
+## Hosting
+
+Cloudflare Worker `financial-planner` (`wrangler.jsonc`). `next dev` sends no CSP: use
+`npm run build && npm run start` to check anything the CSP could block. Plans are saved per web
+address, so changing the domain hides every visitor's saved plan. Pushes to `main` deploy to
+https://planner.etiennecodes.dev (Workers Builds). Keep `no-transform` on pages: without it
+Cloudflare injects its Web Analytics script. It also stops Cloudflare compressing pages, so the
+Worker sets `Content-Encoding` itself.
+
 ## App Structure (post-redesign)
 
 - Layout: fixed left sidebar (220px) + sticky top bar + scrollable page content area
@@ -98,7 +108,7 @@ describe('functionName', () => {
 - **Monte Carlo lives only on Risk** (`components/pages/risk-page.tsx`): volatility inputs, success
   rate, fan chart, investment scenarios. The worker runs only on `/calculator/risk`
   (`lib/context/calculator-context.tsx`); every other page shows deterministic results
-- `lib/store/calculator-store.ts` — the single plan (persist v4, fixed key, no sync)
+- `lib/store/calculator-store.ts` — the single plan (persist v5, fixed key, no sync)
 - `lib/store/expenses-store.ts` — real current spending; persisted separately from the plan
 - `lib/ai/copy-prompt.ts` — builds the prompt the user copies into their own chat; the app never sends it anywhere
 
@@ -193,10 +203,21 @@ Design rules:
 - ❌ Don't show Monte Carlo results (success rate, percentiles) outside the Risk page — Overview
   links to it instead. Decided 2026-10-31; see `docs/history/2026-10-31-risk-page.md`
 - ❌ Don't run expensive work (Monte Carlo, many projections) during render — not even in a
-  `useMemo`. `cacheComponents` keeps visited routes mounted in a hidden `<Activity>`, and hidden
-  routes still re-render on store changes, so it runs on every keystroke on *other* pages
-  (issue #34 page freeze). Run it in a worker from an effect: effects are torn down while hidden.
+  `useMemo`: it blocks typing (issue #34 page freeze). Run it in a worker from an effect.
   See `docs/history/2026-11-12-page-freeze-scenario-worker.md`
+- ❌ Don't add anything that needs a server (`headers()`, `cookies()`, `proxy.ts`, route
+  handlers, `cacheComponents`): the build is a static export (`output: "export"`) on
+  Cloudflare. Security headers belong in `worker/index.ts` (pages) and `public/_headers`
+  (files). See `docs/history/2026-12-26-cloudflare-hosting.md`
+- ❌ Don't import from `"zod"` — import `z` from `@/lib/utils/zod`, which turns off the code
+  generation our CSP blocks. `lib/utils/zod.test.ts` enforces this
+- ❌ Don't write HTML strings (`innerHTML`, `dangerouslySetInnerHTML`) or load scripts from
+  elsewhere: Trusted Types refuses them in production, but not in `next dev`. Prefer changing the
+  code to widening `lib/security/trusted-types.ts`
+- ❌ Don't add `preload` to the HSTS header: the owner declined it on 2026-12-26
+- ❌ Don't set `prefetch` on `<Link>`: in a static export Next 16.4 fetches the page instead of
+  its `.txt` data and every navigation hangs. The default already prefetches whole pages;
+  `components/layout/link-prefetch.test.ts` enforces this
 - ❌ Don't add a second Web Worker entry file — route new work through `simulation.worker.ts`
   with a tagged request. Two entries were crossed in the production Turbopack build and the
   Risk page sat on "Waiting for simulation"; `simulation.worker.test.ts` enforces this. See

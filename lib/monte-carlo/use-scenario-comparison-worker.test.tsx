@@ -18,7 +18,7 @@ const params: ScenarioComparisonParams = {
   currentSavings: 500_000,
   monthlyContribution: 3000,
   personalInfo: { currentAge: 40, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600_000 },
-  retirementGoals: { desiredMonthlyIncome: 25_000, inflationRate: 5.5, legacyAmount: 0 },
+  retirementGoals: { desiredMonthlyIncome: 25_000, inflationRate: 5.5 },
   drawdownConfig: {
     strategy: "fixed_percentage",
     initialWithdrawalRate: 4,

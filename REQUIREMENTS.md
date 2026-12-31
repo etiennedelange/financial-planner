@@ -173,7 +173,6 @@ A retirement planning calculator specifically designed for South African investo
 - Offshore investment allocation
 - Social security/government pension integration
 - Spouse/joint retirement planning
-- Legacy goals (leaving inheritance)
 - Monte Carlo optimization for contribution allocation across accounts
 
 ## Success Criteria

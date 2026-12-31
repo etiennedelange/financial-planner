@@ -45,6 +45,9 @@ function toPercent(decimalRate: number): number {
   return Math.round(decimalRate * 100 * 10000) / 10000
 }
 
+/** Longest "savings last" duration worked out; a result of 50 means "at least 50 years". */
+export const MAX_DURATION_YEARS = 50
+
 // Display-friendly percentages (multiply decimals by 100)
 export const SA_DEFAULTS_DISPLAY = {
   inflation: toPercent(SA_DEFAULTS.inflation),

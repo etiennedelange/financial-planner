@@ -8,7 +8,9 @@
  */
 import { describe, expect, it } from "vite-plus/test"
 import {
+  calculateProjection,
   selectAverageEffectiveTaxRate,
+  selectCommutableBalanceAtRetirement,
   selectIncomeGoalShortfallAge,
   selectMonthlyGrossIncomeAtRetirement,
   selectMonthlyNetIncomeAtRetirement,
@@ -17,7 +19,7 @@ import {
   selectShortfallAmount,
   selectSurplusAmount,
 } from "../projection-engine"
-import type { YearlyProjection } from "@/types"
+import type { Account, YearlyProjection } from "@/types"
 
 const row = (over: Partial<YearlyProjection> = {}): YearlyProjection => ({
   year: 1,
@@ -204,5 +206,53 @@ describe("selectIncomeGoalShortfallAge", () => {
   it("no goal (R0 or negative) means no shortfall", () => {
     expect(selectIncomeGoalShortfallAge(flat([0, 0]), 0, 0, 0.05)).toBeNull()
     expect(selectIncomeGoalShortfallAge(flat([0, 0]), 0, -5, 0.05)).toBeNull()
+  })
+})
+
+describe("selectCommutableBalanceAtRetirement", () => {
+  const account = (id: string, type: Account["type"], currentBalance: number): Account => ({
+    id,
+    name: id,
+    provider: "",
+    type,
+    currentBalance,
+    monthlyContribution: 0,
+    expectedReturn: 10,
+    annualFees: 1,
+    contributionEscalation: 0,
+  })
+  const accounts = [
+    account("ra", "retirement_annuity", 600_000),
+    account("pres", "preservation_fund", 400_000),
+    account("tfsa", "tfsa", 300_000),
+    account("disc", "discretionary", 2_000_000),
+  ]
+  const project = (lumpSumPercentage: number, accs = accounts) =>
+    calculateProjection(
+      accs,
+      { currentAge: 65, retirementAge: 65, lifeExpectancy: 90, annualIncome: 0 },
+      { desiredMonthlyIncome: 10_000, inflationRate: 5.5 },
+      {
+        strategy: "fixed_percentage",
+        initialWithdrawalRate: 4,
+        minimumWithdrawal: 0,
+        maximumWithdrawal: 1e9,
+        lumpSumPercentage,
+      },
+    )
+
+  it("counts pension-type accounts only", () => {
+    expect(selectCommutableBalanceAtRetirement(project(0), accounts)).toBeCloseTo(1_000_000, 4)
+  })
+
+  it("does not shrink as the chosen lump sum grows", () => {
+    const projection = project(30)
+    expect(projection.lumpSumCommutation.lumpSumAmount).toBeCloseTo(300_000, 4)
+    expect(selectCommutableBalanceAtRetirement(projection, accounts)).toBeCloseTo(1_000_000, 4)
+  })
+
+  it("is zero for a plan with no pension money", () => {
+    const only = [accounts[3]]
+    expect(selectCommutableBalanceAtRetirement(project(30, only), only)).toBe(0)
   })
 })

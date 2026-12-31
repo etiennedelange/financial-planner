@@ -13,7 +13,6 @@ describe("calculateCostOfDelay", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 45000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseParams = {
@@ -112,6 +111,38 @@ describe("calculateCostOfDelay", () => {
       // full period straight through — so the cost of delay should be ~0.
       const percentDiff = (result.costOfOneYearDelay / result.baselineNestEgg) * 100
       expect(percentDiff).toBeLessThan(1)
+    })
+
+    it.each(["nominal", "compound"] as const)(
+      "costs exactly the final value of the contributions missed (%s)",
+      (compoundingMethod) => {
+        const result = calculateCostOfDelay({ ...baseParams, compoundingMethod })
+        // Independent of the engine: R10,000/month escalating 6% a year, at 9% net
+        const monthly = compoundingMethod === "nominal" ? 0.09 / 12 : 1.09 ** (1 / 12) - 1
+        const missed = (years: number) => {
+          let total = 0
+          for (let m = 0; m < years * 12; m++) {
+            total += 10_000 * 1.06 ** (m / 12) * (1 + monthly) ** (30 * 12 - 1 - m)
+          }
+          return total
+        }
+        expect(result.costOfOneYearDelay / missed(1)).toBeCloseTo(1, 9)
+        expect(result.costOfTwoYearDelay / missed(2)).toBeCloseTo(1, 9)
+        expect(result.costOfFiveYearDelay / missed(5)).toBeCloseTo(1, 9)
+      },
+    )
+
+    it("a delay beyond retirement misses every contribution", () => {
+      const result = calculateCostOfDelay({
+        ...baseParams,
+        personalInfo: { ...basePersonalInfo, currentAge: 62 },
+      })
+      const growthOnly = calculateCostOfDelay({
+        ...baseParams,
+        monthlyContribution: 0,
+        personalInfo: { ...basePersonalInfo, currentAge: 62 },
+      })
+      expect(result.fiveYearDelayNestEgg).toBeCloseTo(growthOnly.baselineNestEgg, 4)
     })
 
     it("should show significant impact when contributions are high", () => {

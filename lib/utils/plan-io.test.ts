@@ -28,7 +28,6 @@ const personalInfo: PersonalInfo = {
 const retirementGoals: RetirementGoals = {
   desiredMonthlyIncome: 35000,
   inflationRate: 5.5,
-  legacyAmount: 0,
 }
 
 const assumptions: MarketAssumptions = {
