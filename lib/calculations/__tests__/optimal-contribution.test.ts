@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vite-plus/test"
+import { projectFinalSavings } from "../utils/projection"
 import { calculateOptimalContribution } from "../optimal-contribution"
 import type { PersonalInfo, RetirementGoals, DrawdownConfig, Account } from "@/types"
 
@@ -25,7 +26,6 @@ describe("calculateOptimalContribution", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 30000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseDrawdownConfig: DrawdownConfig = {
@@ -315,7 +315,6 @@ describe("calculateOptimalContribution", () => {
         retirementGoals: {
           desiredMonthlyIncome: 25000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         expectedReturn: 0.11, // Balanced portfolio
@@ -342,7 +341,6 @@ describe("calculateOptimalContribution", () => {
         retirementGoals: {
           desiredMonthlyIncome: 30000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         drawdownConfig: baseDrawdownConfig,
         expectedReturn: 0.1, // Conservative given long time horizon
@@ -354,6 +352,53 @@ describe("calculateOptimalContribution", () => {
       expect(result.yearsToRetirement).toBe(40)
       // Even young savers may need contributions given inflation
       expect(result.optimalMonthlyContribution).toBeGreaterThanOrEqual(0)
+    })
+  })
+
+  describe("Smallest contribution that works", () => {
+    const base = {
+      currentSavings: 400_000,
+      personalInfo: { currentAge: 40, retirementAge: 65, lifeExpectancy: 90, annualIncome: 600000 },
+      drawdownConfig: baseDrawdownConfig,
+      expectedReturn: 0.11,
+      fees: 0.01,
+      contributionEscalation: 0.06,
+    }
+
+    // The old search could overshoot by one R100 step; these goals cover both cases
+    for (const compoundingMethod of ["nominal", "compound"] as const) {
+      it.each([15000, 20000, 23456, 30000, 41000, 55555, 90000])(
+        `R100 less misses the target (${compoundingMethod}, goal R%i)`,
+        (desiredMonthlyIncome) => {
+          const result = calculateOptimalContribution({
+            ...base,
+            compoundingMethod,
+            retirementGoals: { desiredMonthlyIncome, inflationRate: 5.5 },
+          })
+          const nestEgg = (contribution: number) =>
+            projectFinalSavings(400_000, contribution, 25, 0.06, 0.1, compoundingMethod)
+
+          expect(result.optimalMonthlyContribution).toBeGreaterThan(0)
+          expect(result.projectedNestEgg).toBeCloseTo(nestEgg(result.optimalMonthlyContribution), 2)
+          expect(nestEgg(result.optimalMonthlyContribution)).toBeGreaterThanOrEqual(
+            result.targetNestEgg,
+          )
+          expect(nestEgg(result.optimalMonthlyContribution - 100)).toBeLessThan(
+            result.targetNestEgg,
+          )
+        },
+      )
+    }
+
+    it("a 0% withdrawal rate is not reported as on track", () => {
+      const result = calculateOptimalContribution({
+        ...base,
+        compoundingMethod: "nominal",
+        drawdownConfig: { ...baseDrawdownConfig, initialWithdrawalRate: 0 },
+        retirementGoals: { desiredMonthlyIncome: 30000, inflationRate: 5.5 },
+      })
+      expect(result.isAchievable).toBe(false)
+      expect(result.targetNestEgg).toBe(0)
     })
   })
 })

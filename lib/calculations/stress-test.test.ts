@@ -28,7 +28,6 @@ const person = (currentAge: number, retirementAge: number, lifeExpectancy = 90):
 const goals = (desiredMonthlyIncome: number, inflationRate = 5.5): RetirementGoals => ({
   desiredMonthlyIncome,
   inflationRate,
-  legacyAmount: 0,
 })
 const fixedAmount: DrawdownConfig = {
   strategy: "fixed_amount_inflation_adjusted",

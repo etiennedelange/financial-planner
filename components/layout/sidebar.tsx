@@ -51,7 +51,6 @@ function NavItem({
     <Link
       {...controlProps}
       href={item.href}
-      prefetch
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative flex w-full items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-all duration-150",

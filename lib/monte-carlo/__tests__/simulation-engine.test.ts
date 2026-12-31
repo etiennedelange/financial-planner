@@ -42,7 +42,6 @@ describe("runMonteCarloSimulation", () => {
   const baseRetirementGoals: RetirementGoals = {
     desiredMonthlyIncome: 30000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
 
   const baseDrawdownConfig: DrawdownConfig = {
@@ -98,7 +97,6 @@ describe("runMonteCarloSimulation", () => {
       const modestGoals: RetirementGoals = {
         desiredMonthlyIncome: 10000, // Modest goal relative to portfolio
         inflationRate: 5.5,
-        legacyAmount: 0,
       }
 
       const result = runMonteCarloSimulation(
@@ -607,7 +605,6 @@ describe("runMonteCarloSimulation", () => {
           // Modest income goal that this portfolio can realistically achieve
           desiredMonthlyIncome: 8000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         baseDrawdownConfig,
         { numberOfRuns: 100, randomSeed: 20260726, volatilityScale: 1 },
@@ -642,7 +639,6 @@ describe("runMonteCarloSimulation", () => {
           // Modest income goal - R1k/month for 40 years won't fund R25k/month (inflated to R213k)
           desiredMonthlyIncome: 5000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         baseDrawdownConfig,
         { numberOfRuns: 100, randomSeed: 20260726, volatilityScale: 1 },
@@ -679,7 +675,6 @@ describe("runMonteCarloSimulation", () => {
           // This is achievable but tight
           desiredMonthlyIncome: 10000,
           inflationRate: 5.5,
-          legacyAmount: 0,
         },
         baseDrawdownConfig,
         { numberOfRuns: 100, randomSeed: 20260726, volatilityScale: 1 },
@@ -717,7 +712,6 @@ describe("runMonteCarloSimulation", () => {
       const highDesiredIncome: RetirementGoals = {
         desiredMonthlyIncome: 35000, // High desired income relative to contributions
         inflationRate: 5.5,
-        legacyAmount: 0,
       }
 
       const result = runMonteCarloSimulation(
@@ -769,7 +763,6 @@ describe("runMonteCarloSimulation", () => {
         // This should be achievable
         desiredMonthlyIncome: 15000,
         inflationRate: 5.5,
-        legacyAmount: 0,
       }
 
       const result = runMonteCarloSimulation(
@@ -815,13 +808,11 @@ describe("runMonteCarloSimulation", () => {
       const lowIncome: RetirementGoals = {
         desiredMonthlyIncome: 15000,
         inflationRate: 5.5,
-        legacyAmount: 0,
       }
 
       const highIncome: RetirementGoals = {
         desiredMonthlyIncome: 50000,
         inflationRate: 5.5,
-        legacyAmount: 0,
       }
 
       const drawdownConfig: DrawdownConfig = {
@@ -880,7 +871,6 @@ describe("runMonteCarloSimulation", () => {
     const zeroIncomeGoals: RetirementGoals = {
       desiredMonthlyIncome: 0,
       inflationRate: 0,
-      legacyAmount: 0,
     }
 
     const flatPersonalInfo: PersonalInfo = {
@@ -1040,7 +1030,7 @@ describe("runMonteCarloSimulation", () => {
       const result = runMonteCarloSimulation(
         [account],
         flatPersonalInfo,
-        { desiredMonthlyIncome: 20000, inflationRate: 0, legacyAmount: 0 },
+        { desiredMonthlyIncome: 20000, inflationRate: 0 },
         {
           strategy: "fixed_amount_inflation_adjusted",
           initialWithdrawalRate: 0,
@@ -1121,7 +1111,7 @@ describe("runMonteCarloSimulation", () => {
         return runMonteCarloSimulation(
           [account],
           personalInfo,
-          { desiredMonthlyIncome: take / 12, inflationRate: 0, legacyAmount: 0 },
+          { desiredMonthlyIncome: take / 12, inflationRate: 0 },
           {
             strategy: "fixed_amount_inflation_adjusted",
             initialWithdrawalRate: 0,
@@ -1173,7 +1163,6 @@ describe("runMonteCarloSimulation", () => {
     const goals: RetirementGoals = {
       desiredMonthlyIncome: (1000000 * 0.04) / 12,
       inflationRate: 5.5,
-      legacyAmount: 0,
     }
     const baseConfig: DrawdownConfig = {
       strategy: "fixed_percentage",
@@ -1325,7 +1314,6 @@ describe("Reproducibility via randomSeed", () => {
   const seedGoals: RetirementGoals = {
     desiredMonthlyIncome: 35000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   }
   const seedConfig: DrawdownConfig = {
     strategy: "fixed_percentage",

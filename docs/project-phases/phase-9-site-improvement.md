@@ -111,7 +111,7 @@ _Identified 2026-06-07 via parallel agent audit (UI/UX, calculations, test cover
 
 ### High Priority
 
-- [x] **Centralize bootstrap and data ownership** (2026-08-15) — one serialized XState coordinator now owns hydration (once per guest/user scope, never concurrent), verified auth, MFA gating, claim, and sync; the auth listener is a pure event forwarder. Guest/user persistence scopes with one-time legacy-key migration, sign-out eviction, stale-transition cancellation, generation-checked sync, explicit claim sources, and reload/account-switch/MFA/print e2e regressions. [Implementation plan](../superpowers/plans/2026-08-15-bootstrap-data-ownership-hardening.md) · [planning record](../history/2026-08-15-bootstrap-data-ownership-hardening-plan.md) · [implementation record](../history/2026-08-15-bootstrap-data-ownership-hardening.md)
+- [x] **Centralize bootstrap and data ownership** (2026-08-15) — one serialized XState coordinator now owns hydration (once per guest/user scope, never concurrent), verified auth, MFA gating, claim, and sync; the auth listener is a pure event forwarder. Guest/user persistence scopes with one-time legacy-key migration, sign-out eviction, stale-transition cancellation, generation-checked sync, explicit claim sources, and reload/account-switch/MFA/print e2e regressions. Implementation plan (plan removed 2026-11-14 with the auth system) · [planning record](../history/2026-08-15-bootstrap-data-ownership-hardening-plan.md) · [implementation record](../history/2026-08-15-bootstrap-data-ownership-hardening.md)
 
 ---
 
@@ -174,10 +174,25 @@ Write-up and main-vs-branch comparison: [history](../history/2026-11-01-audit-fi
 - [ ] Longer-history check of "historical" tax relief; neutral option labels
 - [ ] Shortfall depth instead of all-or-nothing success (one set of tone labels: done 2026-11-04, [history](../history/2026-11-04-success-range.md))
 - [x] Risk page: `compareScenarios` memo depends on the whole `assumptions` object (2026-11-04) — [history](../history/2026-11-04-success-range.md)
-- [ ] Optimal contribution: 0% withdrawal rate reported as achievable
+- [x] Optimal contribution: 0% withdrawal rate reported as achievable (2026-12-25, see 9.11)
 - [ ] Edge cases: negative inflation thresholds, depletion age 0, net return below −100%
 - [ ] Docs: two-pot R240k de minimis test, provident vested-rights wording, cite National Treasury for the LA band
 - [ ] Single source of truth: tax figures duplicated in `tax-relief-history.ts`, "R550k" copy, 0.4 rates
+
+## 9.11 — Accuracy and Performance Bug Hunt (2026-12-25)
+
+- [x] Income chart target follows the spending phases; Risk verdict works past age 90
+- [x] Lifetime tax and medical totals, What If, cost of delay and sensitivity charts convert correctly in Today's Value mode
+- [x] Scenario "Lasts" uses the shared drawdown year; the three scenarios share one random seed
+- [x] Optimal contribution solved exactly; portfolio escalation weighted by contribution
+- [x] Imported and saved plans are range-checked (persist v5), including a value that hung the app
+- [x] Monte Carlo about 2.6× faster with five accounts, results bit-identical
+- [x] Contributions keep escalating during a "cost of delay" wait ([history](../history/2026-12-26-cost-of-delay-escalation-legacy-goal-removed.md))
+- [x] Legacy goal removed: it was collected and printed but fed no calculation (same history entry)
+
+Details: [history/2026-12-25-accuracy-performance-bug-hunt.md](../history/2026-12-25-accuracy-performance-bug-hunt.md)
+
+---
 
 ## 9.10 — AI Providers and Own Key (2026-11-14)
 

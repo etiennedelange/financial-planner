@@ -1,5 +1,6 @@
 "use client"
 
+import { MAX_DURATION_YEARS } from "@/lib/constants/defaults"
 import { PageCard } from "@/components/ui/page-card"
 import { Badge } from "@/components/ui/badge"
 import { InfoTooltip } from "@/components/ui/info-tooltip"
@@ -90,7 +91,10 @@ export function InvestmentScenariosCard({
                 </div>
                 <div>
                   <span className="text-muted-foreground">Lasts: </span>
-                  <span>{scenario.yearsLasts} years</span>
+                  <span>
+                    {scenario.yearsLasts}
+                    {scenario.yearsLasts >= MAX_DURATION_YEARS ? "+" : ""} years
+                  </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Volatility: </span>

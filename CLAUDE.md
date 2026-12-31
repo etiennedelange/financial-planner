@@ -1,21 +1,22 @@
 # CLAUDE.md
 
-## ⚠️ Critical Rules
+## Rules
 
-1. **ALL calculation code changes MUST include unit tests. No exceptions.**
+1. **Every calculation code change includes unit tests.** People plan their retirement on these numbers, and a wrong one looks as plausible as a right one.
 2. **After every meaningful change, update phase docs without being asked.**
 
 ---
 
 ## Project
 
-SA retirement planning calculator — Monte Carlo simulations, multi-account portfolio, SA tax treatment. Stack: Next.js, TypeScript, shadcn/ui, Supabase.
+SA retirement planning calculator — Monte Carlo simulations, multi-account portfolio, SA tax treatment. Stack: Next.js, TypeScript, shadcn/ui. **No accounts, no database, no outbound requests**: all data is in the browser (localStorage). "Explain my plan" is copy-a-prompt — the app makes no AI calls.
 
 ## Dev Commands
 
 ```bash
 npm run dev              # port 3000
-npm run build            # production build
+npm run build            # production build: static files in out/
+npm run start            # serve out/ through the real Worker on port 3000 (wrangler dev; build first)
 npm run typecheck        # tsc --noEmit — REQUIRED: next build does NOT typecheck test files
 npm run check            # vp check: Oxfmt + Oxlint (type-aware, incl. money-time guard) + types
 npm run lint             # vp lint: Oxlint only — does NOT check formatting; use `check` before pushing
@@ -34,7 +35,7 @@ npm run docs:check       # validate docs/ (frontmatter title+description, doc li
 container reload, so the audit works offline and can never drift versions.
 
 **Run `npm run shadscan` before committing** (or `shadscan:gate` for a
-hard-fail at <90/100). Baseline: 90/100 (A). Known non-passing findings
+hard-fail at <90/100). Baseline: 91/100 (A). Known non-passing findings
 (the only three that reduce the score; the "Worth checking" items do not):
 - `mobile-nav-present` — waived (mobile bottom tab bar is the pattern); see
   [docs/history/2026-08-16-shadscan-accessibility-audit.md](docs/history/2026-08-16-shadscan-accessibility-audit.md).
@@ -80,7 +81,7 @@ Pension Funds, Retirement Annuities (RAs), Preservation Funds, TFSA, Discretiona
   exercising shapes that could not occur in production
 - `npm run shadscan` — audit stays ≥90/100 (or `shadscan:gate` for the hard fail)
 - `npm run docs:check` — if you touched anything under `docs/`
-- Check Debug Window (`components/debug/debug-window.tsx`) — correct compounding method + consistent values across tabs
+- Check the Debug page (`/calculator/debug`, model in `lib/debug/debug-model.ts`) — correct compounding method and every reconciliation check reads Match
 
 **Test structure** (see `projection.test.ts` as reference):
 ```typescript
@@ -91,15 +92,25 @@ describe('functionName', () => {
 })
 ```
 
+## Hosting
+
+Cloudflare Worker `financial-planner` (`wrangler.jsonc`). `next dev` sends no CSP: use
+`npm run build && npm run start` to check anything the CSP could block. Plans are saved per web
+address, so changing the domain hides every visitor's saved plan. Pushes to `main` deploy to
+https://planner.etiennecodes.dev (Workers Builds). Keep `no-transform` on pages: without it
+Cloudflare injects its Web Analytics script. It also stops Cloudflare compressing pages, so the
+Worker sets `Content-Encoding` itself.
+
 ## App Structure (post-redesign)
 
 - Layout: fixed left sidebar (220px) + sticky top bar + scrollable page content area
-- Routes: `app/calculator/{overview,accounts,plan,expenses,projections,risk,charts,settings}/page.tsx`
+- Routes: `app/calculator/{overview,accounts,plan,expenses,projections,risk,charts,settings,debug}/page.tsx` (debug is reached from ⌘K, not the sidebar; there is no account menu any more)
 - **Monte Carlo lives only on Risk** (`components/pages/risk-page.tsx`): volatility inputs, success
   rate, fan chart, investment scenarios. The worker runs only on `/calculator/risk`
   (`lib/context/calculator-context.tsx`); every other page shows deterministic results
-- `lib/store/calculator-store.ts` — scenario state (per-scenario)
-- `lib/store/expenses-store.ts` — **global** (not scenario-tied); reflects real current spending
+- `lib/store/calculator-store.ts` — the single plan (persist v5, fixed key, no sync)
+- `lib/store/expenses-store.ts` — real current spending; persisted separately from the plan
+- `lib/ai/copy-prompt.ts` — builds the prompt the user copies into their own chat; the app never sends it anywhere
 
 ## Key Calculation Files
 
@@ -145,6 +156,25 @@ Every new card section must use these two components (never write the raw Tailwi
 </Card>
 ```
 
+### Numeric fields
+
+Use **`components/ui/number-field.tsx`** (`<NumberField>`) for any labelled numeric form field, wired through
+react-hook-form's `<Controller>`. It holds a `number` (NaN = empty), shows formatted text, puts the unit inside the
+field (`prefix`/`suffix`), sizes by data (`width`, or `controlClassName` when the label/hint is long), and brings its
+own label, tooltip, hint and error. For inline editors with no visible label (table rows, lists) use
+**`components/ui/number-input.tsx`** (`<NumberInput size="sm" aria-label=...>`) directly. Parsing and formatting
+rules live in `lib/utils/number-field.ts` (tested), never inline. Use `hardMax` only for the absurd-value cap
+(`MAX_MONETARY_AMOUNT`, `tfsaLifetimeLimit`); range rules belong in the zod schema so the user is told why. Keep
+`outline-hidden` on the inner input (not `outline-none`) so forced-colors mode still shows focus. Never use
+`type="number"`. Text fields use the shared `Input` and `FIELD_LABEL_CLASS` from `components/ui/label.tsx`.
+
+### Destructive actions
+
+Prefer **act now, Undo in the toast** over a confirmation dialog when the action is reversible and the thing is
+restorable (account delete does this; `DELETE_UNDO_MS` = 8 s). Floating dialogs move the user away from what they
+clicked and cost a second click. Keep a confirmation only for actions that cannot be undone (e.g. Clear all
+expenses).
+
 Design rules:
 - `shadow-none` on all cards (PageCard applies it automatically; add it manually to chart Cards)
 - Default label variant is a plain muted mono label (`text-muted-foreground`, no border) — teal is reserved for primary actions, not section headers
@@ -167,22 +197,33 @@ Design rules:
 - ❌ Don't omit `assumptions` from useMemo deps
 - ❌ Don't use local formatCurrency — import from `lib/utils/currency`
 - ❌ Don't hardcode colors (`bg-blue-500`) — use semantic tokens (`bg-primary`, `text-foreground`)
-- ❌ Don't tie expenses to a scenario — `expenses-store.ts` is intentionally global
+- ❌ Don't add accounts, a database, analytics, an AI call, or ANY outbound request — the product promise is that data never leaves the browser. Decided 2026-11-14; see `docs/history/2026-11-14-remove-accounts-local-first.md`. `lib/security/no-outbound-requests.test.ts` enforces it and the CSP is `connect-src 'self'`; widening either is a product decision, not a refactor
+- ❌ Don't put plan data in a URL (e.g. a `?q=` prefill on a chat link) — links to chat apps are plain URLs; the user pastes the copied prompt
+- ❌ Don't import plan data from a file without `sanitizePlan` / `sanitizeExpenses` (shared with the persist `migrate`)
 - ❌ Don't show Monte Carlo results (success rate, percentiles) outside the Risk page — Overview
   links to it instead. Decided 2026-10-31; see `docs/history/2026-10-31-risk-page.md`
 - ❌ Don't run expensive work (Monte Carlo, many projections) during render — not even in a
-  `useMemo`. `cacheComponents` keeps visited routes mounted in a hidden `<Activity>`, and hidden
-  routes still re-render on store changes, so it runs on every keystroke on *other* pages
-  (issue #34 page freeze). Run it in a worker from an effect: effects are torn down while hidden.
+  `useMemo`: it blocks typing (issue #34 page freeze). Run it in a worker from an effect.
   See `docs/history/2026-11-12-page-freeze-scenario-worker.md`
+- ❌ Don't add anything that needs a server (`headers()`, `cookies()`, `proxy.ts`, route
+  handlers, `cacheComponents`): the build is a static export (`output: "export"`) on
+  Cloudflare. Security headers belong in `worker/index.ts` (pages) and `public/_headers`
+  (files). See `docs/history/2026-12-26-cloudflare-hosting.md`
+- ❌ Don't import from `"zod"` — import `z` from `@/lib/utils/zod`, which turns off the code
+  generation our CSP blocks. `lib/utils/zod.test.ts` enforces this
+- ❌ Don't write HTML strings (`innerHTML`, `dangerouslySetInnerHTML`) or load scripts from
+  elsewhere: Trusted Types refuses them in production, but not in `next dev`. Prefer changing the
+  code to widening `lib/security/trusted-types.ts`
+- ❌ Don't add `preload` to the HSTS header: the owner declined it on 2026-12-26
+- ❌ Don't set `prefetch` on `<Link>`: in a static export Next 16.4 fetches the page instead of
+  its `.txt` data and every navigation hangs. The default already prefetches whole pages;
+  `components/layout/link-prefetch.test.ts` enforces this
 - ❌ Don't add a second Web Worker entry file — route new work through `simulation.worker.ts`
   with a tagged request. Two entries were crossed in the production Turbopack build and the
   Risk page sat on "Waiting for simulation"; `simulation.worker.test.ts` enforces this. See
   `docs/history/2026-11-12-single-worker-entry.md`
 - ❌ Don't write raw `<p className="text-[10px] font-mono uppercase...">` — use `<SectionLabel>` or `<PageCard>`
 - ❌ Don't use `Card + CardHeader + CardTitle` for section cards — `CardTitle` renders `text-2xl font-semibold` which violates the design system
-- ⚠️ `calculator-store.ts` branch coverage is ~82% (2026-11-12) and `expenses-store.ts` ~72-76%,
-  both below the 85% threshold (they DO have tests; the old "zero tests" note here was stale)
 
 ## Theming
 

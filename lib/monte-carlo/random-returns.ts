@@ -145,7 +145,7 @@ export function generateReturnSequence(
 /**
  * Get percentile value from a sorted array
  */
-export function getPercentile(sortedArray: number[], percentile: number): number {
+export function getPercentile(sortedArray: ArrayLike<number>, percentile: number): number {
   if (sortedArray.length === 0) return 0
 
   const index = (percentile / 100) * (sortedArray.length - 1)

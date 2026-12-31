@@ -85,6 +85,7 @@ export function ChartsPage() {
           fees={totals.weightedFees}
           contributionEscalation={totals.avgEscalation}
           compoundingMethod={assumptions.compoundingMethod}
+          displayMode={displayMode}
         />
         <SensitivityTornadoChart
           accounts={accounts}
@@ -92,6 +93,7 @@ export function ChartsPage() {
           retirementGoals={retirementGoals}
           drawdownConfig={drawdownConfig}
           assumptions={assumptions}
+          displayMode={displayMode}
         />
       </div>
     </div>

@@ -52,6 +52,77 @@ import {
 } from "@/lib/calculations/utils/tax-relief"
 
 /**
+ * Everything about a run that does not depend on the random returns, worked out once per
+ * simulation instead of once per run. The contribution schedule alone was a `Math.pow` per
+ * account, per month, per run (1.8 million for five accounts over 30 years).
+ */
+interface RunPlan {
+  accounts: Account[]
+  /** Mean of each account's random annual return */
+  expectedAnnualReturns: number[]
+  /** Contribution invested each month (after TFSA limits), indexed [account][year * 12 + month] */
+  contributions: Float64Array[]
+  /** Each account's cost basis at retirement: opening balance plus every contribution */
+  costBasesAtRetirement: number[]
+  /** Rand-threshold multipliers, indexed by year of retirement */
+  incomeTaxScales: number[]
+  cgtExclusionScales: number[]
+  lumpSumScale: number
+}
+
+function buildRunPlan(
+  rawAccounts: Account[],
+  yearsToRetirement: number,
+  yearsInRetirement: number,
+  compoundingMethod: CompoundingMethod,
+  taxIndexation: TaxThresholdIndexation,
+): RunPlan {
+  // NaN/Infinity inputs must not poison the simulation arithmetic (Phase 9.1).
+  const accounts = sanitizeAccounts(rawAccounts)
+  const accumulationYears = Math.max(0, Math.ceil(yearsToRetirement))
+  const contributions = accounts.map(() => new Float64Array(accumulationYears * 12))
+  const costBasesAtRetirement = accounts.map((acc) => acc.currentBalance)
+
+  // TFSA limits are per taxpayer, shared across every TFSA account — mirrors projection-engine.ts
+  const tfsaAllowance = createTfsaAllowance(accounts)
+  for (let year = 0; year < yearsToRetirement; year++) {
+    startTfsaYear(tfsaAllowance)
+    accounts.forEach((acc, accIdx) => {
+      for (let month = 0; month < 12; month++) {
+        // Smooth escalation: a little every month rather than a step each year
+        let contribution =
+          acc.monthlyContribution *
+          Math.pow(1 + acc.contributionEscalation / 100, year + month / 12)
+        if (acc.type === "tfsa")
+          contribution = admitTfsaContribution(tfsaAllowance, contribution).admitted
+        contributions[accIdx][year * 12 + month] = contribution
+        costBasesAtRetirement[accIdx] += contribution
+      }
+    })
+  }
+
+  const scales = (indexation: number) =>
+    Array.from({ length: Math.max(0, Math.ceil(yearsInRetirement)) }, (_, year) =>
+      taxThresholdScale(yearsToRetirement + year, indexation),
+    )
+
+  return {
+    accounts,
+    expectedAnnualReturns: accounts.map((acc) =>
+      calculateEffectiveAnnualReturn(
+        (acc.expectedReturn - acc.annualFees) / 100,
+        compoundingMethod,
+      ),
+    ),
+    contributions,
+    costBasesAtRetirement,
+    incomeTaxScales: scales(taxIndexation.incomeTax),
+    cgtExclusionScales: scales(taxIndexation.cgtExclusion),
+    lumpSumScale: taxThresholdScale(yearsToRetirement, taxIndexation.lumpSum),
+  }
+}
+
+/**
  * Simulate a single run with stochastic returns.
  *
  * Accumulation, TFSA limits, lump-sum commutation and each drawdown year go through the
@@ -62,7 +133,7 @@ import {
  */
 function simulateSingleRun(
   runId: number,
-  accounts: Account[],
+  plan: RunPlan,
   accountRisks: readonly AccountRisk[],
   riskLoadings: ReadonlyMap<string, number>,
   yearsToRetirement: number,
@@ -71,20 +142,15 @@ function simulateSingleRun(
   desiredMonthlyIncome: number,
   drawdownConfig: DrawdownConfig,
   currentAge: number,
-  compoundingMethod: CompoundingMethod,
   lumpSumPercentage: number,
-  taxIndexation: TaxThresholdIndexation,
   rng: RandomSource,
 ): SimulationRun {
   const totalYears = yearsToRetirement + yearsInRetirement
 
-  // NaN/Infinity inputs must not poison the simulation arithmetic (Phase 9.1).
-  const safeAccounts = sanitizeAccounts(accounts)
+  const safeAccounts = plan.accounts
 
-  // Track each account's balance and cost basis separately during accumulation
+  // Track each account's balance separately during accumulation
   const accountBalances = safeAccounts.map((acc) => acc.currentBalance)
-  const accountCostBases = safeAccounts.map((acc) => acc.currentBalance)
-  const accountMonthlyContributions = safeAccounts.map((acc) => acc.monthlyContribution)
 
   // One-factor shocks (generateFactorShocks): a market shock per year, plus one
   // idiosyncratic sequence per investment type present. Untyped accounts take the market
@@ -92,49 +158,32 @@ function simulateSingleRun(
   // existed. Full totalYears length so the same sequence carries on into the drawdown
   // phase (indices [yearsToRetirement, totalYears)).
   const { market, groups } = generateFactorShocks(totalYears, riskLoadings, rng)
-  const accountReturns = safeAccounts.map((acc, accIdx) => {
-    const netReturn = (acc.expectedReturn - acc.annualFees) / 100
+  const accountReturns = safeAccounts.map((_, accIdx) => {
     const risk = accountRisks[accIdx]
     const shocks = groups.get(risk.riskGroup) ?? market
     // Centre the random returns on the effective annual growth the deterministic projection
     // compounds to, then convert each draw to monthly geometrically (below). This keeps
     // Monte Carlo's mean equal to the projection under BOTH compounding methods; see
     // calculateEffectiveAnnualReturn for the bias the nominal `R / 12` conversion caused.
-    return returnsFromShocks(
-      calculateEffectiveAnnualReturn(netReturn, compoundingMethod),
-      risk.volatility,
-      shocks,
-    )
+    return returnsFromShocks(plan.expectedAnnualReturns[accIdx], risk.volatility, shocks)
   })
 
   const yearlyBalances: number[] = []
   let depletionAge: number | null = null
 
-  // TFSA limits are per taxpayer, shared across every TFSA account — mirrors projection-engine.ts
-  const tfsaAllowance = createTfsaAllowance(safeAccounts)
-
   // Accumulation phase - project each account separately
   for (let year = 0; year < yearsToRetirement; year++) {
-    startTfsaYear(tfsaAllowance)
     for (let accIdx = 0; accIdx < safeAccounts.length; accIdx++) {
-      const acc = safeAccounts[accIdx]
-      const accEscalation = acc.contributionEscalation / 100
+      const schedule = plan.contributions[accIdx]
       // Geometric: (1 + R)^(1/12) − 1, whatever the plan's compounding method
-      const monthlyReturn = calculateMonthlyReturn(accountReturns[accIdx][year], "compound")
+      const monthlyGrowth = 1 + calculateMonthlyReturn(accountReturns[accIdx][year], "compound")
 
-      // Monthly compounding within each year for this account
+      // Growth first, then the contribution (end-of-period, matches Excel FV type=0)
+      let balance = accountBalances[accIdx]
       for (let month = 0; month < 12; month++) {
-        // Calculate contribution for this month (smooth escalation)
-        let contribution =
-          accountMonthlyContributions[accIdx] * Math.pow(1 + accEscalation, year + month / 12)
-        if (acc.type === "tfsa")
-          contribution = admitTfsaContribution(tfsaAllowance, contribution).admitted
-
-        // Apply growth first (end-of-period contributions, matches Excel FV type=0)
-        accountBalances[accIdx] = accountBalances[accIdx] * (1 + monthlyReturn)
-        accountBalances[accIdx] += contribution
-        accountCostBases[accIdx] += contribution
+        balance = balance * monthlyGrowth + schedule[year * 12 + month]
       }
+      accountBalances[accIdx] = balance
     }
 
     yearlyBalances.push(accountBalances.reduce((sum, bal) => sum + bal, 0))
@@ -159,7 +208,7 @@ function simulateSingleRun(
           pensionBalanceAtRetirement,
           cappedLumpSumPercentage,
           0,
-          taxThresholdScale(yearsToRetirement, taxIndexation.lumpSum),
+          plan.lumpSumScale,
         ).lumpSumTax
       : 0
 
@@ -170,7 +219,7 @@ function simulateSingleRun(
     return {
       type: acc.type,
       balance: accountBalances[idx] * (1 - fraction),
-      costBasis: accountCostBases[idx] * (1 - fraction),
+      costBasis: plan.costBasesAtRetirement[idx] * (1 - fraction),
     }
   })
 
@@ -213,8 +262,7 @@ function simulateSingleRun(
       calculateMonthlyReturn(returns[yearsToRetirement + year], "compound"),
     )
     // Every rand threshold below is indexed to this tax year (see taxThresholdScale)
-    const yearsFromNow = yearsToRetirement + year
-    const thresholdScale = taxThresholdScale(yearsFromNow, taxIndexation.incomeTax)
+    const thresholdScale = plan.incomeTaxScales[year]
 
     // Annuity income below the age-based threshold is tax-free, so it is drawn first —
     // mirrors projection-engine.ts (which also adds the s11F credit MC does not track)
@@ -237,8 +285,7 @@ function simulateSingleRun(
     const taxableCapitalGain = Math.max(
       0,
       outcome.capitalGainRealized -
-        SA_TAX_LIMITS.cgtAnnualExclusion *
-          taxThresholdScale(yearsFromNow, taxIndexation.cgtExclusion),
+        SA_TAX_LIMITS.cgtAnnualExclusion * plan.cgtExclusionScales[year],
     )
     const taxableIncome =
       outcome.pensionWithdrawal + taxableCapitalGain * SA_TAX_LIMITS.cgtInclusionRateIndividual
@@ -294,7 +341,8 @@ function aggregateResults(runs: SimulationRun[], totalYears: number): Simulation
   }
 
   for (let year = 0; year < totalYears; year++) {
-    const balancesAtYear = runs.map((r) => r.yearlyBalances[year] || 0).sort((a, b) => a - b)
+    // A typed array sorts numerically without calling a comparator
+    const balancesAtYear = Float64Array.from(runs, (r) => r.yearlyBalances[year] || 0).sort()
 
     percentiles.p10.push(getPercentile(balancesAtYear, 10))
     percentiles.p25.push(getPercentile(balancesAtYear, 25))
@@ -406,12 +454,21 @@ export function runMonteCarloSimulation(
   const rng: RandomSource =
     config.randomSeed !== undefined ? createSeededRandom(config.randomSeed) : Math.random
 
+  const plan = buildRunPlan(
+    accounts,
+    yearsToRetirement,
+    yearsInRetirement,
+    compoundingMethod,
+    // Same tax-relief assumption as projection-engine.ts
+    resolveTaxThresholdIndexation(marketAssumptions?.taxThresholdRelief, inflationRate),
+  )
+
   const runs: SimulationRun[] = []
 
   for (let runId = 0; runId < config.numberOfRuns; runId++) {
     const run = simulateSingleRun(
       runId,
-      accounts,
+      plan,
       accountRisks,
       riskLoadings,
       yearsToRetirement,
@@ -420,10 +477,7 @@ export function runMonteCarloSimulation(
       retirementGoals.desiredMonthlyIncome,
       drawdownConfig,
       personalInfo.currentAge,
-      compoundingMethod,
       drawdownConfig.lumpSumPercentage ?? 0,
-      // Same tax-relief assumption as projection-engine.ts
-      resolveTaxThresholdIndexation(marketAssumptions?.taxThresholdRelief, inflationRate),
       rng,
     )
     runs.push(run)

@@ -1,7 +1,37 @@
 # Documentation Update Log
 
+## 2026-12-28
+* **Update**: [Claude reviews are opt-in](history/2026-12-28-claude-reviews-opt-in.md) - Claude reviews a pull request only when the `claude-review` label is added, and uses Sonnet 5.6 instead of Opus 5.6.
+
+## 2026-12-27
+* **Update**: [Dependency security advisories cleared](history/2026-12-27-dependency-security-advisories.md) - pnpm 12.31 and Vite+ 1.5.1 fix critical advisories, and a temporary override moves shadscan's cross-spawn to a fixed version.
+
+## 2026-12-26
+* **Update**: [Claude reviews pull requests](history/2026-12-26-claude-code-review-action.md) - A GitHub Action has Claude review each pull request, signing in with Workload Identity Federation instead of a stored API key.
+* **Update**: [Trusted Types and window isolation](history/2026-12-26-trusted-types-coop.md) - The CSP refuses strings as code except through one small policy, pages send COOP `same-origin`, and HSTS `preload` is gone because the owner declined it.
+* **Update**: [Compressed pages, no CSP violation](history/2026-12-26-page-compression-csp-violation.md) - The Worker compresses pages itself, because `no-transform` stops Cloudflare doing it, and Zod no longer trips the CSP on every page.
+* **Update**: [Hosting moves to Cloudflare](history/2026-12-26-cloudflare-hosting.md) - The app builds to static files, and a small Worker adds the CSP nonce and security headers.
+* **Update**: [Cost of delay escalates while waiting; legacy goal removed](history/2026-12-26-cost-of-delay-escalation-legacy-goal-removed.md) - Delayed savers now start at the contribution they would have reached by then, and the unused legacy goal field is gone from the app and stored plans.
+
+## 2026-12-25
+* **Update**: [Accuracy and performance bug hunt](history/2026-12-25-accuracy-performance-bug-hunt.md) - Thirteen display and calculation defects fixed (false income gap after year 15, inflated lifetime totals in Today's Value, noisy scenario ranking, unchecked imports that could hang the app) and Monte Carlo made about 2.6× faster with identical results.
+
+## 2026-11-30
+* **Update**: [pnpm-only guard without npx](history/2026-11-30-pnpm-guard-without-npx.md) - npm is refused by `engines.npm` with `engine-strict` instead of a `preinstall` that downloaded `only-allow` on every install.
+
 ## 2026-11-14
+* **Update**: [PR #46 review fixes: storage fallback, CSP eval scope, per-key save health](history/2026-11-14-pr46-review-fixes.md) - A throwing localStorage no longer blanks the page, production over HTTP no longer gets `unsafe-eval`, and a successful save of one store no longer hides another store's failed save.
+* **Update**: [Accounts removed: local-first storage, no outbound requests](history/2026-11-14-remove-accounts-local-first.md) - No sign-in, database, analytics or AI calls: plan data lives only in the browser and "Explain my plan" is a copy-a-prompt feature under a `connect-src 'self'` CSP.
+* **Update**: [E2E journey and input follow-ups logged as TODO](project-phases/future-enhancements.md) - Journeys 4-7, the unrun auth journeys, WebKit, seed-version drift and the PR #43 follow-ups are listed under Pending in future-enhancements.
+* **Update**: [Input size, password-manager opt-out, phone-layout e2e fixes](history/2026-11-14-number-field-inputs.md) - Field values match body text (14px; 16px on phones), number and name fields opt out of 1Password and similar, the display-mode button gets an accessible name on phones, and journeys 1-3 pass on desktop, tablet and phone.
+* **Update**: [E2E journeys 1-3 repaired; wizard Continue no longer saves](history/2026-11-14-number-field-inputs.md) - The journeys now drive the sidebar app and assert stored values; they exposed a bug where one click on Continue in the add-account wizard saved the account and skipped step 2.
+* **Update**: [Account delete without a confirmation dialog](history/2026-11-14-number-field-inputs.md) - One click deletes; the toast's Undo (now 8 s instead of 3 s) is the safety net, so the floating dialog is gone.
+* **Update**: [NumberField on every remaining form](history/2026-11-14-number-field-inputs.md) - Risk volatility, drawdown, account dialog and expense editors use `NumberField`/`NumberInput`, and the base `Input` gets the stronger border and focus ring.
+* **Update**: [NumberField for Plan inputs](history/2026-11-14-number-field-inputs.md) - Plan, Retirement Goals and Market Assumptions fields now show grouped values with the unit inside, widths that fit the data, steppers and a clearer focus ring, from one tested component.
 * **Update**: [AI summaries: Workers AI, your own key, and the fixes that made them work](history/2026-11-14-ai-providers-own-key.md) - Explain My Plan was always 401 with sign-in off and failed on older plans; it now runs on Vercel AI Gateway or Cloudflare Workers AI, accepts the user's own key, and reports real errors.
+* **Update**: [Debug page second critique pass](history/2026-11-14-debug-reconciliation-page.md) - Filter now covers Reconciliation, tolerance shown on matches, one empty-state message, a11y and mobile figure fixes.
+* **Update**: [Debug page critique fixes](history/2026-11-14-debug-reconciliation-page.md) - Verdict line, shadcn tabs instead of sticky anchors, stacked checks on mobile, tolerance and per-check copy on mismatch.
+* **Update**: [Debug window becomes a reconciliation page](history/2026-11-14-debug-reconciliation-page.md) - `/calculator/debug` replaces the floating dialog: one tested model, four engine reconciliation checks, wrong-number states fixed, mobile reachable.
 * **Update**: [Stale service-worker cache broke the Risk workers](history/2026-11-14-stale-service-worker-cache.md) - Asset cache bumped to v2 and the worker now names the keys of a malformed request.
 * **Update**: [Bug and performance audit](history/2026-11-14-bug-and-performance-audit.md) - Dead Risk worker is replaced and failures are shown, superseded runs are cancelled, store sync races and the shortfall amount are fixed, and render cost is trimmed.
 * **Update**: [Theme contrast fixes](history/2026-11-14-theme-contrast-fixes.md) - Light-mode warning and success text and input borders in both themes now meet WCAG; a test checks every text and boundary token pair in both themes against `globals.css`.

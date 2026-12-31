@@ -12,7 +12,6 @@ const plan: ShareablePlan = {
   retirementGoals: {
     desiredMonthlyIncome: 30000,
     inflationRate: 5.5,
-    legacyAmount: 0,
   },
   assumptions: {
     equityReturn: 11,

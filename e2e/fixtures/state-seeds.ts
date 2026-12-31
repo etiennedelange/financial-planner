@@ -129,7 +129,6 @@ export const RETIREMENT_READY_STATE: Partial<CalculatorState> = {
   retirementGoals: {
     desiredMonthlyIncome: 40000, // R40k/month in today's Rands
     inflationRate: 5.5,
-    legacyAmount: 500000,
   },
 }
 

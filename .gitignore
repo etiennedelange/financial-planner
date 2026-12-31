@@ -15,6 +15,7 @@ pnpm-debug.log*
 # next.js
 /.next/
 /out/
+/.wrangler/
 
 # production
 /build
@@ -32,8 +33,6 @@ yarn-error.log*
 .env*.local
 .env
 
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo

@@ -187,8 +187,9 @@ describe("projectMedicalCosts", () => {
         lifeExpectancy: 90,
       })
 
-      // When retiring after 75, medicalCostAt75 should be the retirement cost
-      expect(result.medicalCostAt75).toBe(result.medicalCostAtRetirement)
+      // No retirement year at 75, so there is no cost to report for it
+      expect(result.medicalCostAt75).toBeNull()
+      expect(result.medicalCostAt85).toBeGreaterThan(result.medicalCostAtRetirement)
     })
 
     it("should handle life expectancy before 75", () => {
@@ -198,9 +199,8 @@ describe("projectMedicalCosts", () => {
         lifeExpectancy: 72, // Dies before 75
       })
 
-      // Should use last available cost
-      const lastEntry = result.yearlyBreakdown[result.yearlyBreakdown.length - 1]
-      expect(result.medicalCostAt75).toBe(lastEntry.monthlyMedicalCost)
+      // Not another age's cost: the plan ends before 75
+      expect(result.medicalCostAt75).toBeNull()
     })
 
     it("should handle life expectancy before 85", () => {
@@ -210,9 +210,8 @@ describe("projectMedicalCosts", () => {
         lifeExpectancy: 80, // Dies before 85
       })
 
-      // Should use last available cost
-      const lastEntry = result.yearlyBreakdown[result.yearlyBreakdown.length - 1]
-      expect(result.medicalCostAt85).toBe(lastEntry.monthlyMedicalCost)
+      // Not another age's cost: the plan ends before 85
+      expect(result.medicalCostAt85).toBeNull()
     })
   })
 

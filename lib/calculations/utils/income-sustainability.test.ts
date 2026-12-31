@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test"
 import { buildIncomeSustainabilitySeries } from "./income-sustainability"
 import { calculateProjection } from "../projection-engine"
+import { getSpendingPhaseMultiplier } from "./spending-phase"
 import type { Account, DrawdownConfig, PersonalInfo, RetirementGoals } from "@/types"
 
 const baseAccount: Account = {
@@ -25,7 +26,6 @@ const basePersonalInfo: PersonalInfo = {
 const baseRetirementGoals: RetirementGoals = {
   desiredMonthlyIncome: 30000,
   inflationRate: 5.5,
-  legacyAmount: 0,
 }
 
 const baseDrawdownConfig: DrawdownConfig = {
@@ -93,7 +93,7 @@ describe("buildIncomeSustainabilitySeries", () => {
   })
 
   describe("Real mode", () => {
-    it("target equals the desired income as entered today", () => {
+    it("target is the desired income in today's rands, following the spending phases", () => {
       const series = buildIncomeSustainabilitySeries({
         projection,
         desiredMonthlyIncome: 30000,
@@ -105,7 +105,7 @@ describe("buildIncomeSustainabilitySeries", () => {
 
       expect(series.points.length).toBeGreaterThan(0)
       for (const point of series.points) {
-        expect(point.target).toBeCloseTo(30000, 0)
+        expect(point.target).toBeCloseTo(30000 * getSpendingPhaseMultiplier(point.age - 65), 0)
       }
     })
 
@@ -132,6 +132,31 @@ describe("buildIncomeSustainabilitySeries", () => {
       // Real income = nominal income deflated over 30 years @ 5.5%
       expect(firstReal.income).toBeCloseTo(firstNominal.income / Math.pow(1.055, 30), 0)
     })
+  })
+
+  describe("Critical SA scenarios", () => {
+    it.each(["nominal", "real"] as const)(
+      "a plan that meets its goal every year shows no gap in any year (%s)",
+      (displayMode) => {
+        const goals = { ...baseRetirementGoals, desiredMonthlyIncome: 20000 }
+        const funded = calculateProjection(
+          [{ ...baseAccount, type: "discretionary", currentBalance: 20_000_000 }],
+          basePersonalInfo,
+          goals,
+          { ...baseDrawdownConfig, strategy: "fixed_amount_inflation_adjusted" },
+        )
+        expect(funded.incomeGoalShortfallAge).toBeNull()
+        const { points } = buildIncomeSustainabilitySeries({
+          projection: funded,
+          desiredMonthlyIncome: goals.desiredMonthlyIncome,
+          currentAge: 35,
+          retirementAge: 65,
+          inflationRate: 5.5,
+          displayMode,
+        })
+        for (const p of points) expect(p.income / p.target).toBeCloseTo(1, 6)
+      },
+    )
   })
 
   describe("Edge cases", () => {
@@ -174,7 +199,7 @@ describe("buildIncomeSustainabilitySeries", () => {
       expect(series.points.length).toBeGreaterThan(0)
       for (const point of series.points) {
         expect(Number.isFinite(point.income)).toBe(true)
-        expect(point.target).toBeCloseTo(30000, 0)
+        expect(point.target).toBeCloseTo(30000 * getSpendingPhaseMultiplier(point.age - 65), 0)
       }
     })
   })
