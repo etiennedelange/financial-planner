@@ -23,6 +23,8 @@ overrides:
   "@shadscan/cli>cross-spawn": "^7.1.2"
   "@types/react": "19.2.17"
   "@types/react-dom": "19.2.3"
+  # Cloudflare's tools pin 8.23.1, which has known vulnerabilities. Drop this once they move on.
+  ws@8.23.1: 8.23.4
   vite@*: "catalog:"
   vitest@*: "catalog:"
   # @shadscan/cli pins zod 4.1.13 exactly (GHSA high: memory exhaustion, fixed in 4.6.6).
